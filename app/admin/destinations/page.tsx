@@ -10,7 +10,8 @@ import {
   Globe, 
   Check, 
   X, 
-  Save 
+  Save,
+  AlertCircle
 } from 'lucide-react';
 import { Destination, TravelCategory } from '@/types/travel';
 import { INITIAL_DESTINATIONS } from '@/data/seed-data';
@@ -32,6 +33,18 @@ export default function AdminDestinationsPage() {
     topAttractions: '',
     featured: true
   });
+  const [fieldErrors, setFieldErrors] = useState<{ [key: string]: string }>({});
+
+  const handleFieldChange = (field: string, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (fieldErrors[field]) {
+      setFieldErrors(prev => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+  };
 
   const fetchDestinations = () => {
     fetch('/api/destinations')
@@ -55,6 +68,7 @@ export default function AdminDestinationsPage() {
 
   const openCreateModal = () => {
     setEditingDest(null);
+    setFieldErrors({});
     setFormData({
       name: '',
       countryOrState: '',
@@ -70,6 +84,7 @@ export default function AdminDestinationsPage() {
 
   const openEditModal = (dest: Destination) => {
     setEditingDest(dest);
+    setFieldErrors({});
     setFormData({
       name: dest.name,
       countryOrState: dest.countryOrState,
@@ -85,7 +100,15 @@ export default function AdminDestinationsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.countryOrState) return;
+    const errors: { [key: string]: string } = {};
+    if (!formData.name.trim()) errors.name = 'Destination name is required';
+    if (!formData.countryOrState.trim()) errors.countryOrState = 'Country or state is required';
+    if (!formData.coverImage.trim()) errors.coverImage = 'Cover image URL is required';
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
 
     const payload = {
       ...formData,
@@ -239,30 +262,65 @@ export default function AdminDestinationsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-4 text-xs">
+            <form onSubmit={handleSave} noValidate className="p-6 space-y-4 text-xs">
+              {Object.keys(fieldErrors).length > 0 && (
+                <div className="p-3 bg-red-50 border border-red-300 rounded-xl flex items-center gap-2 text-red-800 text-xs">
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                  <span>Please fill in the required fields marked in red.</span>
+                </div>
+              )}
+
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Destination Name *</label>
+                <label className="block font-bold text-slate-700 mb-1 flex items-center justify-between">
+                  <span>Destination Name <span className="text-red-500">*</span></span>
+                  {fieldErrors.name && (
+                    <span className="text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">REQUIRED</span>
+                  )}
+                </label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Dubai & UAE, Bali, Switzerland..."
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  onChange={(e) => handleFieldChange('name', e.target.value)}
+                  className={`w-full p-2.5 rounded-xl font-semibold focus:outline-none transition-all ${
+                    fieldErrors.name
+                      ? 'bg-red-50 border-2 border-red-500 text-red-950 ring-4 ring-red-100 placeholder-red-300'
+                      : 'bg-slate-50 border border-slate-200 text-slate-800 focus:ring-2 focus:ring-brand-500/20'
+                  }`}
                 />
+                {fieldErrors.name && (
+                  <p className="mt-1 text-[11px] font-bold text-red-600 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3 text-red-500 shrink-0" />
+                    <span>{fieldErrors.name}</span>
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Country / State *</label>
+                  <label className="block font-bold text-slate-700 mb-1 flex items-center justify-between">
+                    <span>Country / State <span className="text-red-500">*</span></span>
+                    {fieldErrors.countryOrState && (
+                      <span className="text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">REQUIRED</span>
+                    )}
+                  </label>
                   <input
                     type="text"
-                    required
                     placeholder="e.g. United Arab Emirates"
                     value={formData.countryOrState}
-                    onChange={(e) => setFormData({ ...formData, countryOrState: e.target.value })}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold focus:outline-none"
+                    onChange={(e) => handleFieldChange('countryOrState', e.target.value)}
+                    className={`w-full p-2.5 rounded-xl font-semibold focus:outline-none transition-all ${
+                      fieldErrors.countryOrState
+                        ? 'bg-red-50 border-2 border-red-500 text-red-950 ring-4 ring-red-100 placeholder-red-300'
+                        : 'bg-slate-50 border border-slate-200 text-slate-800 focus:ring-2 focus:ring-brand-500/20'
+                    }`}
                   />
+                  {fieldErrors.countryOrState && (
+                    <p className="mt-1 text-[11px] font-bold text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3 text-red-500 shrink-0" />
+                      <span>{fieldErrors.countryOrState}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -279,15 +337,29 @@ export default function AdminDestinationsPage() {
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Cover Image URL *</label>
+                <label className="block font-bold text-slate-700 mb-1 flex items-center justify-between">
+                  <span>Cover Image URL <span className="text-red-500">*</span></span>
+                  {fieldErrors.coverImage && (
+                    <span className="text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">REQUIRED</span>
+                  )}
+                </label>
                 <input
                   type="url"
-                  required
                   placeholder="https://images.unsplash.com/..."
                   value={formData.coverImage}
-                  onChange={(e) => setFormData({ ...formData, coverImage: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none"
+                  onChange={(e) => handleFieldChange('coverImage', e.target.value)}
+                  className={`w-full p-2.5 rounded-xl focus:outline-none transition-all ${
+                    fieldErrors.coverImage
+                      ? 'bg-red-50 border-2 border-red-500 text-red-950 ring-4 ring-red-100 placeholder-red-300'
+                      : 'bg-slate-50 border border-slate-200 text-slate-800 focus:ring-2 focus:ring-brand-500/20'
+                  }`}
                 />
+                {fieldErrors.coverImage && (
+                  <p className="mt-1 text-[11px] font-bold text-red-600 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3 text-red-500 shrink-0" />
+                    <span>{fieldErrors.coverImage}</span>
+                  </p>
+                )}
               </div>
 
               <div>

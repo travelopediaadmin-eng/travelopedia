@@ -15,7 +15,9 @@ import {
   Utensils, 
   Car,
   CheckCircle2,
-  X
+  X,
+  AlertCircle,
+  AlertTriangle
 } from 'lucide-react';
 import { TravelPackage, ItineraryDay, TripType, TravelCategory } from '@/types/travel';
 
@@ -28,6 +30,7 @@ export default function PackageForm({ initialData, isEdit = false }: PackageForm
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ [key: string]: string }>({});
 
   // Form State
   const [formData, setFormData] = useState({
@@ -82,13 +85,70 @@ export default function PackageForm({ initialData, isEdit = false }: PackageForm
         ]
   );
 
+  // Field validation logic
+  const validateForm = () => {
+    const errs: { [key: string]: string } = {};
+
+    if (!formData.title || !formData.title.trim()) {
+      errs.title = 'Package Title is required (e.g. Dubai Extravaganza: Skyline & Desert Luxury)';
+    }
+    if (!formData.slug || !formData.slug.trim()) {
+      errs.slug = 'URL Slug is required (e.g. dubai-extravaganza-luxury)';
+    }
+    if (!formData.destination || !formData.destination.trim()) {
+      errs.destination = 'Destination Name is required (e.g. Dubai, UAE or Kashmir, India)';
+    }
+    if (!formData.heroImage || !formData.heroImage.trim()) {
+      errs.heroImage = 'Cover / Hero Image URL is required';
+    }
+    if (!formData.basePrice || Number(formData.basePrice) <= 0) {
+      errs.basePrice = 'Base Price must be greater than ₹0';
+    }
+    if (!formData.discountedPrice || Number(formData.discountedPrice) <= 0) {
+      errs.discountedPrice = 'Offer Price must be greater than ₹0';
+    }
+    if (Number(formData.discountedPrice) > Number(formData.basePrice)) {
+      errs.discountedPrice = `Offer Price (₹${Number(formData.discountedPrice).toLocaleString('en-IN')}) cannot be higher than Base Price (₹${Number(formData.basePrice).toLocaleString('en-IN')})`;
+    }
+
+    setFieldErrors(errs);
+    return errs;
+  };
+
+  // Real-time field updater (clears error as soon as user types)
+  const handleFieldChange = (field: string, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (fieldErrors[field]) {
+      setFieldErrors(prev => {
+        const copy = { ...prev };
+        delete copy[field];
+        return copy;
+      });
+    }
+    if (error) setError('');
+  };
+
   // Auto-slug generator
   const handleTitleChange = (val: string) => {
+    const autoSlug = !isEdit && (!formData.slug || formData.slug === formData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, ''))
+      ? val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
+      : formData.slug;
+
     setFormData(prev => ({
       ...prev,
       title: val,
-      slug: !isEdit && !prev.slug ? val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') : prev.slug
+      slug: autoSlug
     }));
+
+    if (fieldErrors.title || fieldErrors.slug) {
+      setFieldErrors(prev => {
+        const copy = { ...prev };
+        if (val.trim()) delete copy.title;
+        if (autoSlug && autoSlug.trim()) delete copy.slug;
+        return copy;
+      });
+    }
+    if (error) setError('');
   };
 
   // Itinerary handlers
@@ -125,8 +185,19 @@ export default function PackageForm({ initialData, isEdit = false }: PackageForm
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.title || !formData.destination) {
-      setError('Title and Destination are required.');
+    const validationErrors = validateForm();
+    const errorKeys = Object.keys(validationErrors);
+
+    if (errorKeys.length > 0) {
+      setError(`Cannot publish package: ${errorKeys.length} required field(s) are missing or incomplete. Please check the red-highlighted fields.`);
+
+      // Smooth scroll to the first invalid field
+      const firstKey = errorKeys[0];
+      const el = document.getElementById(`field-${firstKey}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus();
+      }
       return;
     }
 
@@ -207,8 +278,41 @@ export default function PackageForm({ initialData, isEdit = false }: PackageForm
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 max-w-5xl">
-      {error && (
+    <form noValidate onSubmit={handleSubmit} className="space-y-8 max-w-5xl">
+      {/* Prominent Validation Error Alert at Top */}
+      {Object.keys(fieldErrors).length > 0 && (
+        <div className="p-5 rounded-3xl bg-red-50 border-2 border-red-300 text-red-900 shadow-xl space-y-3 animate-in fade-in zoom-in-95">
+          <div className="flex items-center gap-2.5 font-black text-sm text-red-700">
+            <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 animate-bounce" />
+            <span>Cannot Publish: {Object.keys(fieldErrors).length} Required Field(s) Are Missing!</span>
+          </div>
+          <p className="text-xs text-red-700 font-medium">
+            Please fill in all red-highlighted fields below. Click any button below to jump directly to the missing field:
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {Object.entries(fieldErrors).map(([key, msg]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  const el = document.getElementById(`field-${key}`);
+                  if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    el.focus();
+                  }
+                }}
+                className="px-3 py-1.5 bg-white hover:bg-red-100 text-red-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm border border-red-300"
+              >
+                <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+                <span className="capitalize font-black">{key}:</span>
+                <span className="underline">{msg}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {error && Object.keys(fieldErrors).length === 0 && (
         <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold">
           {error}
         </div>
@@ -223,37 +327,64 @@ export default function PackageForm({ initialData, isEdit = false }: PackageForm
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Package Title *</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+              <span>Package Title *</span>
+              {fieldErrors.title && <span className="text-red-600 font-extrabold text-[11px] animate-pulse">● Required field missing</span>}
+            </label>
             <input
+              id="field-title"
               type="text"
-              required
               placeholder="e.g. Dubai Extravaganza: Skyline & Desert Luxury"
               value={formData.title}
               onChange={(e) => handleTitleChange(e.target.value)}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              className={`w-full p-3 rounded-xl text-xs font-semibold focus:outline-none transition-all ${
+                fieldErrors.title
+                  ? 'bg-red-50/80 border-2 border-red-500 text-red-950 ring-4 ring-red-100 placeholder-red-300'
+                  : 'bg-slate-50 border border-slate-200 text-slate-800 focus:ring-2 focus:ring-brand-500/20'
+              }`}
             />
+            {fieldErrors.title && (
+              <p className="mt-1.5 text-[11px] font-bold text-red-600 flex items-center gap-1.5 animate-in fade-in">
+                <AlertCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                <span>{fieldErrors.title}</span>
+              </p>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">URL Slug (Unique)</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+              <span>URL Slug (Unique) *</span>
+              {fieldErrors.slug && <span className="text-red-600 font-extrabold text-[11px] animate-pulse">● Required field missing</span>}
+            </label>
             <input
+              id="field-slug"
               type="text"
-              required
               placeholder="dubai-extravaganza-luxury"
               value={formData.slug}
-              onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              onChange={(e) => handleFieldChange('slug', e.target.value)}
+              className={`w-full p-3 rounded-xl text-xs font-semibold focus:outline-none transition-all ${
+                fieldErrors.slug
+                  ? 'bg-red-50/80 border-2 border-red-500 text-red-950 ring-4 ring-red-100 placeholder-red-300'
+                  : 'bg-slate-50 border border-slate-200 text-slate-800 focus:ring-2 focus:ring-brand-500/20'
+              }`}
             />
+            {fieldErrors.slug && (
+              <p className="mt-1.5 text-[11px] font-bold text-red-600 flex items-center gap-1.5 animate-in fade-in">
+                <AlertCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                <span>{fieldErrors.slug}</span>
+              </p>
+            )}
           </div>
         </div>
 
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">Subtitle / Tagline</label>
           <input
+            id="field-subtitle"
             type="text"
             placeholder="e.g. Burj Khalifa At The Top, Premium 4x4 Desert Safari & Marina Dhow Cruise"
             value={formData.subtitle}
-            onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
+            onChange={(e) => handleFieldChange('subtitle', e.target.value)}
             className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
@@ -262,8 +393,9 @@ export default function PackageForm({ initialData, isEdit = false }: PackageForm
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
             <select
+              id="field-category"
               value={formData.category}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value as TravelCategory })}
+              onChange={(e) => handleFieldChange('category', e.target.value as TravelCategory)}
               className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none"
             >
               <option value="international">International Tours</option>
@@ -274,24 +406,38 @@ export default function PackageForm({ initialData, isEdit = false }: PackageForm
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Subcategory / Region</label>
             <input
+              id="field-subcategory"
               type="text"
               placeholder="e.g. Middle East, Southeast Asia, Europe, Kashmir"
               value={formData.subcategory}
-              onChange={(e) => setFormData({ ...formData, subcategory: e.target.value })}
+              onChange={(e) => handleFieldChange('subcategory', e.target.value)}
               className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Destination Name *</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+              <span>Destination Name *</span>
+              {fieldErrors.destination && <span className="text-red-600 font-extrabold text-[11px] animate-pulse">● Required field missing</span>}
+            </label>
             <input
+              id="field-destination"
               type="text"
-              required
               placeholder="e.g. Dubai, UAE"
               value={formData.destination}
-              onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none"
+              onChange={(e) => handleFieldChange('destination', e.target.value)}
+              className={`w-full p-3 rounded-xl text-xs font-semibold focus:outline-none transition-all ${
+                fieldErrors.destination
+                  ? 'bg-red-50/80 border-2 border-red-500 text-red-950 ring-4 ring-red-100 placeholder-red-300'
+                  : 'bg-slate-50 border border-slate-200 text-slate-800 focus:ring-2 focus:ring-brand-500/20'
+              }`}
             />
+            {fieldErrors.destination && (
+              <p className="mt-1.5 text-[11px] font-bold text-red-600 flex items-center gap-1.5 animate-in fade-in">
+                <AlertCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                <span>{fieldErrors.destination}</span>
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -327,23 +473,57 @@ export default function PackageForm({ initialData, isEdit = false }: PackageForm
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Base Price (₹)</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+              <span>Base Price (₹) *</span>
+              {fieldErrors.basePrice && (
+                <span className="text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">REQUIRED</span>
+              )}
+            </label>
             <input
+              id="field-basePrice"
               type="number"
-              value={formData.basePrice}
-              onChange={(e) => setFormData({ ...formData, basePrice: Number(e.target.value) })}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none"
+              value={formData.basePrice || ''}
+              onChange={(e) => handleFieldChange('basePrice', Number(e.target.value))}
+              placeholder="e.g. 50000"
+              className={`w-full p-3 rounded-xl text-xs font-semibold focus:outline-none transition-all ${
+                fieldErrors.basePrice
+                  ? 'bg-red-50/80 border-2 border-red-500 text-red-950 ring-4 ring-red-100 placeholder-red-300'
+                  : 'bg-slate-50 border border-slate-200 text-slate-800 focus:ring-2 focus:ring-brand-500/20'
+              }`}
             />
+            {fieldErrors.basePrice && (
+              <p className="mt-1.5 text-[11px] font-bold text-red-600 flex items-center gap-1.5 animate-in fade-in">
+                <AlertCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                <span>{fieldErrors.basePrice}</span>
+              </p>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Offer Price (₹)</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+              <span>Offer Price (₹) *</span>
+              {fieldErrors.discountedPrice && (
+                <span className="text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">REQUIRED</span>
+              )}
+            </label>
             <input
+              id="field-discountedPrice"
               type="number"
-              value={formData.discountedPrice}
-              onChange={(e) => setFormData({ ...formData, discountedPrice: Number(e.target.value) })}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none"
+              value={formData.discountedPrice || ''}
+              onChange={(e) => handleFieldChange('discountedPrice', Number(e.target.value))}
+              placeholder="e.g. 45000"
+              className={`w-full p-3 rounded-xl text-xs font-semibold focus:outline-none transition-all ${
+                fieldErrors.discountedPrice
+                  ? 'bg-red-50/80 border-2 border-red-500 text-red-950 ring-4 ring-red-100 placeholder-red-300'
+                  : 'bg-slate-50 border border-slate-200 text-slate-800 focus:ring-2 focus:ring-brand-500/20'
+              }`}
             />
+            {fieldErrors.discountedPrice && (
+              <p className="mt-1.5 text-[11px] font-bold text-red-600 flex items-center gap-1.5 animate-in fade-in">
+                <AlertCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                <span>{fieldErrors.discountedPrice}</span>
+              </p>
+            )}
           </div>
         </div>
 
@@ -430,15 +610,35 @@ export default function PackageForm({ initialData, isEdit = false }: PackageForm
         </h2>
 
         <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">Cover / Hero Image URL *</label>
+          <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+            <span>
+              Cover / Hero Image URL <span className="text-red-500">*</span>
+            </span>
+            {fieldErrors.heroImage && (
+              <span className="text-[10px] font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <AlertCircle className="w-3 h-3 text-red-600" />
+                MISSING IMAGE URL
+              </span>
+            )}
+          </label>
           <input
+            id="field-heroImage"
             type="url"
-            required
             placeholder="https://images.unsplash.com/..."
             value={formData.heroImage}
-            onChange={(e) => setFormData({ ...formData, heroImage: e.target.value })}
-            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            onChange={(e) => handleFieldChange('heroImage', e.target.value)}
+            className={`w-full p-3 rounded-xl text-xs focus:outline-none transition-all ${
+              fieldErrors.heroImage
+                ? 'bg-red-50/80 border-2 border-red-500 text-red-950 ring-4 ring-red-100 placeholder-red-300'
+                : 'bg-slate-50 border border-slate-200 text-slate-800 focus:ring-2 focus:ring-brand-500/20'
+            }`}
           />
+          {fieldErrors.heroImage && (
+            <p className="mt-1.5 text-[11px] font-bold text-red-600 flex items-center gap-1.5 animate-in fade-in">
+              <AlertCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+              <span>{fieldErrors.heroImage}</span>
+            </p>
+          )}
         </div>
 
         <div>
@@ -600,6 +800,40 @@ export default function PackageForm({ initialData, isEdit = false }: PackageForm
           ))}
         </div>
       </div>
+
+      {/* Bottom Validation Warning Box */}
+      {Object.keys(fieldErrors).length > 0 && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-500/10 via-red-500/5 to-amber-500/10 border-2 border-red-400 text-red-900 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-bottom-2">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-md">
+              <AlertCircle className="w-5 h-5 animate-pulse" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-red-900 flex items-center gap-2">
+                <span>Please fill in {Object.keys(fieldErrors).length} required field{Object.keys(fieldErrors).length > 1 ? 's' : ''} marked in red</span>
+              </h4>
+              <p className="text-xs text-red-700 mt-0.5">
+                Laal rang se marked fields khali hain! Form submit karne ke liye unhe fill karein.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const firstKey = Object.keys(fieldErrors)[0];
+              const el = document.getElementById(`field-${firstKey}`);
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.focus();
+              }
+            }}
+            className="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-md hover:shadow-lg transition-all shrink-0 flex items-center gap-2"
+          >
+            <span>Jump to First Missing Field</span>
+            <AlertCircle className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Save Action Buttons */}
       <div className="flex items-center justify-between pt-4">
