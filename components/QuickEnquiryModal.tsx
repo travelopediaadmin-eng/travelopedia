@@ -135,6 +135,32 @@ export default function QuickEnquiryModal({ pkg, isOpen, onClose }: QuickEnquiry
         }
       }
 
+      // Sync to live CRM endpoint
+      fetch('/api/enquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName: formData.customerName,
+          phone: formData.phone,
+          email: formData.email,
+          destination,
+          packageId: pkg?.id,
+          packageTitle: pkg?.title || 'Custom Tour',
+          travelDate: formData.travelDate || 'Flexible',
+          adults: Number(formData.adults) || 2,
+          children: Number(formData.children) || 0,
+          hotelCategory: formData.hotelCategory,
+          estimatedBudget: formData.estimatedBudget,
+          dietaryPreference: formData.dietaryPreference,
+          flightAssistance: formData.flightAssistance,
+          departureCity: formData.departureCity,
+          dealValue: pkg ? pkg.discountedPrice * (Number(formData.adults) || 2) : 200000,
+          source: pkg ? `Package Page: ${pkg.title}` : 'Quick Inquiry Modal',
+          specialRequests: formData.specialRequests,
+          notes: `Food: ${formData.dietaryPreference}, City: ${formData.departureCity}`
+        })
+      }).catch(() => {});
+
       const res = await fetch('/api/requests/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

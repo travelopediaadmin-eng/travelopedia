@@ -130,6 +130,42 @@ const SEED_BOOKINGS: { [key: string]: BookingRecord } = {
   }
 };
 
+function enquiryToBookingRecord(enq: any): BookingRecord {
+  const isPaid = (enq.advancePaid || 0) > 0;
+  const isFullyPaid = isPaid && (enq.advancePaid || 0) >= (enq.dealValue || 1);
+  return {
+    bookingId: enq.requestNumber || enq.id,
+    leadName: enq.customerName || 'Valued Guest',
+    phone: enq.phone || '',
+    email: enq.email || 'customer@thetravelopedia.com',
+    packageTitle: enq.packageTitle || `${enq.destination} Luxury Holiday Package`,
+    destination: enq.destination || 'Luxury Destination',
+    country: (enq.destination || '').includes(',') ? enq.destination.split(',')[1].trim() : (enq.destination || 'India'),
+    travelDates: enq.travelDate || 'Flexible Travel Dates',
+    duration: enq.durationDays || '5-7 Days',
+    travelers: `${enq.adults || 2} Adults${enq.children ? `, ${enq.children} Children` : ''}`,
+    tokenPaid: enq.advancePaid || 0,
+    totalAmount: enq.dealValue || 200000,
+    paymentStatus: isFullyPaid ? 'Fully Paid' : (isPaid ? 'Token Confirmed' : 'Deposit Pending'),
+    visaStatus: enq.status === 'Confirmed' ? 'Approved & Issued' : (enq.status === 'Proposal Sent' ? 'Documents Verified' : 'In Process'),
+    visaStage: enq.status === 'Confirmed' ? 4 : (enq.status === 'Proposal Sent' ? 3 : (enq.status === 'Contacted' ? 2 : 1)),
+    conciergeName: enq.assignedStaffName || 'Hardik Kothari (VIP Road HQ)',
+    conciergePhone: '+91 95129 35701',
+    pnr: `TRV-${(enq.id || '').replace(/[^0-9]/g, '').slice(-6) || '881290'}`,
+    flightRoute: enq.departureCity ? `${enq.departureCity} → ${enq.destination}` : `Surat / Mumbai → ${enq.destination}`,
+    airline: enq.flightAssistance ? 'Group Air Ticket Reservation' : 'Self Arranged / Direct Flight',
+    hotelName: `${enq.hotelCategory || '5-Star'} Selected Luxury Resort / Hotel`,
+    hotelVoucher: `HTL-CONF-${(enq.id || '').replace(/[^0-9]/g, '').slice(-5) || '99120'}`,
+    mealPlan: `Guaranteed ${enq.dietaryPreference || 'Jain / Pure Vegetarian'} Plan`,
+    chauffeurDetails: 'Private AC vehicle with dedicated driver for Surat clients',
+    itinerarySummary: [
+      { day: 'Day 1', title: 'Arrival & VIP Check-In', desc: `Airport/station meet & greet. Private transfer to ${enq.hotelCategory || '5-Star'} accommodation.` },
+      { day: 'Day 2-4', title: `${enq.destination} Curated Sightseeing`, desc: `Private sightseeing itinerary with ${enq.dietaryPreference || 'Jain'} dining arrangements.` },
+      { day: 'Departure', title: 'Leisure & Transfer to Airport', desc: 'Buffet breakfast, souvenir shopping, and private chauffeur transfer for flight home.' }
+    ]
+  };
+}
+
 function CustomerPortalInner() {
   const { t } = useLanguage();
   const { formatPrice } = useCurrency();
@@ -140,9 +176,44 @@ function CustomerPortalInner() {
   const [booking, setBooking] = useState<BookingRecord | null>(SEED_BOOKINGS['TRV-2026-881']);
   const [error, setError] = useState('');
 
+  // Search in real customer enquiries
+  const searchRealEnquiries = (query: string): BookingRecord | null => {
+    const qClean = query.trim().toLowerCase();
+    const qDigits = query.replace(/[^0-9]/g, '');
+
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('travelopedia_enquiries');
+        if (stored) {
+          const list: any[] = JSON.parse(stored);
+          const found = list.find((e) => {
+            const idMatch = (e.id || '').toLowerCase() === qClean;
+            const reqMatch = (e.requestNumber || '').toLowerCase() === qClean;
+            const phoneMatch = qDigits.length >= 7 && (e.phone || '').replace(/[^0-9]/g, '').includes(qDigits);
+            const emailMatch = (e.email || '').toLowerCase() === qClean;
+            return idMatch || reqMatch || phoneMatch || emailMatch;
+          });
+
+          if (found) {
+            return enquiryToBookingRecord(found);
+          }
+        }
+      } catch (err) {}
+    }
+    return null;
+  };
+
   useEffect(() => {
     if (refParam) {
       const clean = refParam.trim().toUpperCase();
+
+      // Check real enquiries first
+      const realMatch = searchRealEnquiries(refParam);
+      if (realMatch) {
+        setBooking(realMatch);
+        return;
+      }
+
       if (SEED_BOOKINGS[clean]) {
         setBooking(SEED_BOOKINGS[clean]);
       } else if (clean.startsWith('TRV-FL-')) {
@@ -334,25 +405,36 @@ function CustomerPortalInner() {
     e.preventDefault();
     setError('');
 
-    const clean = searchQuery.trim().toUpperCase();
+    const clean = searchQuery.trim();
     if (!clean) {
-      setError('Please enter a booking reference number or telephone.');
+      setError('Please enter a booking reference number, mobile number, or email.');
       return;
     }
 
-    if (SEED_BOOKINGS[clean]) {
-      setBooking(SEED_BOOKINGS[clean]);
+    // 1. Check real live enquiries first
+    const realMatch = searchRealEnquiries(clean);
+    if (realMatch) {
+      setBooking(realMatch);
       return;
     }
 
-    // Check by phone number
-    const foundByPhone = Object.values(SEED_BOOKINGS).find(b => b.phone.replace(/[^0-9]/g, '').includes(clean.replace(/[^0-9]/g, '')));
-    if (foundByPhone) {
-      setBooking(foundByPhone);
+    const cleanUpper = clean.toUpperCase();
+    if (SEED_BOOKINGS[cleanUpper]) {
+      setBooking(SEED_BOOKINGS[cleanUpper]);
       return;
     }
 
-    setError('No active booking found for this reference. Please check your token voucher or message our Surat desk.');
+    // Check by phone number in seed bookings
+    const cleanDigits = clean.replace(/[^0-9]/g, '');
+    if (cleanDigits.length >= 7) {
+      const foundByPhone = Object.values(SEED_BOOKINGS).find(b => b.phone.replace(/[^0-9]/g, '').includes(cleanDigits));
+      if (foundByPhone) {
+        setBooking(foundByPhone);
+        return;
+      }
+    }
+
+    setError('No active booking or inquiry found for this reference. Please check your number or contact our Surat desk at +91 95129 35701.');
   };
 
   const handlePrint = () => {

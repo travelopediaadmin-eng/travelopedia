@@ -226,18 +226,27 @@ export function createEnquiry(enquiryData: Omit<Enquiry, 'id' | 'createdAt' | 's
   return newEnquiry;
 }
 
-export function updateEnquiryStatus(id: string, status: EnquiryStatus, notes?: string): Enquiry | null {
+export function updateEnquiry(id: string, updates: Partial<Enquiry>): Enquiry | null {
   const db = readDb();
   const idx = db.enquiries.findIndex(e => e.id === id);
   if (idx === -1) return null;
 
-  db.enquiries[idx].status = status;
-  if (notes !== undefined) {
-    db.enquiries[idx].notes = notes;
-  }
+  db.enquiries[idx] = {
+    ...db.enquiries[idx],
+    ...updates,
+    id: db.enquiries[idx].id, // preserve ID
+    createdAt: db.enquiries[idx].createdAt // preserve creation date
+  };
 
   writeDb(db);
   return db.enquiries[idx];
+}
+
+export function updateEnquiryStatus(id: string, status?: EnquiryStatus, notes?: string): Enquiry | null {
+  const updates: Partial<Enquiry> = {};
+  if (status) updates.status = status;
+  if (notes !== undefined) updates.notes = notes;
+  return updateEnquiry(id, updates);
 }
 
 export function deleteEnquiry(id: string): boolean {
@@ -249,6 +258,12 @@ export function deleteEnquiry(id: string): boolean {
     return true;
   }
   return false;
+}
+
+export function clearEnquiries(): boolean {
+  const db = readDb();
+  db.enquiries = [];
+  return writeDb(db);
 }
 
 // =================== STATS ===================

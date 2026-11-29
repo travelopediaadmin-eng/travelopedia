@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAllEnquiries, createEnquiry } from '@/lib/db';
+import { getAllEnquiries, createEnquiry, clearEnquiries } from '@/lib/db';
 import { EnquiryStatus } from '@/types/travel';
 
 export async function GET(request: Request) {
@@ -54,10 +54,19 @@ export async function POST(request: Request) {
       adults: Number(body.adults) || 2,
       children: Number(body.children) || 0,
       hotelCategory: body.hotelCategory || '4-Star',
-      estimatedBudget: body.estimatedBudget || 'Flexible',
+      estimatedBudget: body.estimatedBudget || (body.dealValue ? `₹${Number(body.dealValue).toLocaleString('en-IN')}` : 'Flexible'),
       specialRequests: body.specialRequests || '',
-      source: body.source || 'Custom Tour',
-      notes: body.notes || ''
+      source: body.source || 'CRM Direct Log',
+      notes: body.notes || '',
+      status: body.status || 'New',
+      dietaryPreference: body.dietaryPreference || 'Jain Friendly',
+      flightAssistance: body.flightAssistance ?? true,
+      departureCity: body.departureCity || 'Surat',
+      dealValue: Number(body.dealValue) || 0,
+      advancePaid: Number(body.advancePaid) || 0,
+      paymentStatus: body.paymentStatus || 'Unpaid',
+      assignedStaffId: body.assignedStaffId,
+      assignedStaffName: body.assignedStaffName
     });
 
     return NextResponse.json({
@@ -68,5 +77,19 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('Failed to create enquiry:', error);
     return NextResponse.json({ error: 'Failed to submit enquiry' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    if (searchParams.get('action') === 'clear-all') {
+      clearEnquiries();
+      return NextResponse.json({ success: true, message: 'All demo enquiries cleared' });
+    }
+    return NextResponse.json({ error: 'Action parameter required' }, { status: 400 });
+  } catch (error) {
+    console.error('Failed to clear enquiries:', error);
+    return NextResponse.json({ error: 'Failed to clear enquiries' }, { status: 500 });
   }
 }

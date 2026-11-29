@@ -125,6 +125,31 @@ export default function CustomTourPage() {
       }
     }
 
+    // Sync to CRM endpoint
+    fetch('/api/enquiries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: formData.customerName,
+        phone: formData.phone,
+        email: formData.email,
+        destination: formData.destination,
+        travelDate: formData.travelDate || 'Flexible',
+        durationDays: formData.duration,
+        adults: Number(formData.adults) || 2,
+        children: Number(formData.children) || 0,
+        hotelCategory: formData.hotelCategory,
+        estimatedBudget: formData.budgetPerPerson,
+        dietaryPreference: formData.needsJainFood ? 'Jain Friendly' : 'Pure Vegetarian',
+        flightAssistance: formData.needsFlights,
+        departureCity: formData.departureCity,
+        dealValue: 200000,
+        source: 'Custom Tour',
+        specialRequests: formData.specialRequests,
+        notes: `Bespoke wizard inquiry. ${formattedNotes}`
+      })
+    }).catch(() => {});
+
     try {
       const res = await fetch('/api/requests/submit', {
         method: 'POST',

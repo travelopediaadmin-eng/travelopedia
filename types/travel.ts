@@ -90,7 +90,7 @@ export interface Enquiry {
   specialRequests?: string;
   status: EnquiryStatus;
   notes?: string;
-  source: 'Package Page' | 'Custom Tour' | 'Quick Inquiry' | 'Hero Search' | 'Contact Form';
+  source?: 'Package Page' | 'Custom Tour' | 'Quick Inquiry' | 'Hero Search' | 'Contact Form' | 'Direct Walk-in / Phone' | string;
   assignedStaffId?: string;
   assignedStaffName?: string;
   dietaryPreference?: DietaryPreference;

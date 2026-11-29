@@ -25,56 +25,64 @@ export default function AdminDashboardPage() {
   const [recentEnquiries, setRecentEnquiries] = useState<Enquiry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchDashboardData = () => {
-    // Read from localStorage first for instant static reactivity
+  const fetchDashboardData = async () => {
+    // 1. Initial instant load from localStorage
     if (typeof window !== 'undefined') {
       try {
         const storedEnq = localStorage.getItem('travelopedia_enquiries');
-        const enqs: Enquiry[] = storedEnq ? JSON.parse(storedEnq) : INITIAL_ENQUIRIES;
-        setRecentEnquiries(enqs);
-        setStats({
-          totalPackages: 12,
-          totalDestinations: 24,
-          totalEnquiries: enqs.length,
-          pendingEnquiries: enqs.filter(e => e.status === 'New').length,
-          newToday: enqs.filter(e => e.status === 'New').length,
-          activePackages: 12
-        });
-        setLoading(false);
-        return;
-      } catch (e) {}
-    }
-
-    fetch('/api/stats')
-      .then(res => res.json())
-      .then(data => {
-        if (data.stats) {
-          setStats(data.stats);
-          setRecentEnquiries(data.stats.recentEnquiries || INITIAL_ENQUIRIES);
-        } else {
+        if (storedEnq) {
+          const enqs: Enquiry[] = JSON.parse(storedEnq);
+          setRecentEnquiries(enqs);
           setStats({
             totalPackages: 12,
             totalDestinations: 24,
-            totalEnquiries: INITIAL_ENQUIRIES.length,
-            pendingEnquiries: INITIAL_ENQUIRIES.filter(e => e.status === 'New').length,
-            newToday: 2,
+            totalEnquiries: enqs.length,
+            pendingEnquiries: enqs.filter(e => e.status === 'New').length,
+            newToday: enqs.filter(e => e.status === 'New').length,
             activePackages: 12
           });
-          setRecentEnquiries(INITIAL_ENQUIRIES);
+          setLoading(false);
         }
-      })
-      .catch(() => {
-        setStats({
-          totalPackages: 12,
-          totalDestinations: 24,
-          totalEnquiries: INITIAL_ENQUIRIES.length,
-          pendingEnquiries: INITIAL_ENQUIRIES.filter(e => e.status === 'New').length,
-          newToday: 2,
-          activePackages: 12
-        });
-        setRecentEnquiries(INITIAL_ENQUIRIES);
-      })
-      .finally(() => setLoading(false));
+      } catch (e) {}
+    }
+
+    // 2. Fetch live data from API
+    try {
+      const res = await fetch('/api/enquiries');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.enquiries && Array.isArray(data.enquiries)) {
+          const enqs: Enquiry[] = data.enquiries;
+          setRecentEnquiries(enqs);
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('travelopedia_enquiries', JSON.stringify(enqs));
+            } catch (e) {}
+          }
+          setStats({
+            totalPackages: 12,
+            totalDestinations: 24,
+            totalEnquiries: enqs.length,
+            pendingEnquiries: enqs.filter(e => e.status === 'New').length,
+            newToday: enqs.filter(e => e.status === 'New').length,
+            activePackages: 12
+          });
+          setLoading(false);
+          return;
+        }
+      }
+    } catch (err) {}
+
+    // Fallback if no data at all
+    setStats((prev: any) => prev || {
+      totalPackages: 12,
+      totalDestinations: 24,
+      totalEnquiries: 0,
+      pendingEnquiries: 0,
+      newToday: 0,
+      activePackages: 12
+    });
+    setLoading(false);
   };
 
   useEffect(() => {

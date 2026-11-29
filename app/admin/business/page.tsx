@@ -32,11 +32,7 @@ export default function AdminBusinessPage() {
       if (storedEnq) {
         try {
           setEnquiries(JSON.parse(storedEnq));
-        } catch (e) {
-          setEnquiries(INITIAL_ENQUIRIES);
-        }
-      } else {
-        setEnquiries(INITIAL_ENQUIRIES);
+        } catch (e) {}
       }
 
       const storedStaff = localStorage.getItem('travelopedia_staff');
@@ -50,6 +46,21 @@ export default function AdminBusinessPage() {
         setStaffList(INITIAL_STAFF);
       }
     }
+
+    // Live sync from server
+    fetch('/api/enquiries')
+      .then(res => res.json())
+      .then(data => {
+        if (data.enquiries && Array.isArray(data.enquiries)) {
+          setEnquiries(data.enquiries);
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('travelopedia_enquiries', JSON.stringify(data.enquiries));
+            } catch (e) {}
+          }
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Financial Calculations

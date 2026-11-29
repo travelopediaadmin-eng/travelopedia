@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getEnquiryById, updateEnquiryStatus, deleteEnquiry } from '@/lib/db';
+import { getEnquiryById, updateEnquiry, deleteEnquiry } from '@/lib/db';
 import { EnquiryStatus } from '@/types/travel';
 
 export async function GET(
@@ -19,14 +19,13 @@ export async function PATCH(
 ) {
   try {
     const body = await request.json();
-    const { status, notes } = body;
 
     const validStatuses: EnquiryStatus[] = ['New', 'Contacted', 'Proposal Sent', 'Confirmed', 'Cancelled'];
-    if (status && !validStatuses.includes(status)) {
+    if (body.status && !validStatuses.includes(body.status)) {
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
     }
 
-    const updated = updateEnquiryStatus(params.id, status, notes);
+    const updated = updateEnquiry(params.id, body);
     if (!updated) {
       return NextResponse.json({ error: 'Enquiry not found' }, { status: 404 });
     }
@@ -46,5 +45,5 @@ export async function DELETE(
   if (!deleted) {
     return NextResponse.json({ error: 'Enquiry not found' }, { status: 404 });
   }
-  return NextResponse.json({ success: true, message: 'Enquiry deleted' });
+  return NextResponse.json({ success: true, message: 'Enquiry deleted successfully' });
 }

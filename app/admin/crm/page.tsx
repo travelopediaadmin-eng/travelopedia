@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { 
   Users, 
@@ -30,7 +30,22 @@ import {
   ExternalLink,
   Kanban,
   List,
-  Sparkles
+  Sparkles,
+  Trash2,
+  RefreshCw,
+  Save,
+  Printer,
+  Check,
+  RotateCcw,
+  Zap,
+  TrendingUp,
+  FileText,
+  AlertTriangle,
+  Building2,
+  Wand2,
+  Sun,
+  Flame,
+  CheckSquare
 } from 'lucide-react';
 import { Enquiry, StaffMember, EnquiryStatus, DietaryPreference, PaymentStatus } from '@/types/travel';
 import { INITIAL_ENQUIRIES, INITIAL_STAFF } from '@/data/seed-data';
@@ -43,7 +58,134 @@ const PIPELINE_COLUMNS: { id: EnquiryStatus; title: string; color: string; borde
   { id: 'Cancelled', title: 'Lost / Closed', color: 'text-rose-600', border: 'border-rose-400', bg: 'bg-rose-50' }
 ];
 
+// Sphere OS Inspired: Decision Queue Item Interface
+interface DecisionItem {
+  id: string;
+  leadId?: string;
+  customerName: string;
+  title: string;
+  type: 'Discount Exception' | 'Credit Approval' | 'Hotel Upgrade' | 'Cancellation Waiver';
+  amount: number;
+  aiRecommendation: string;
+  requestedBy: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  createdAt: string;
+}
+
+// Sphere OS Inspired: Vendor / DMC Ledger Item
+interface VendorItem {
+  id: string;
+  vendorName: string;
+  destination: string;
+  serviceType: 'DMC Package' | 'Hotel Contract' | 'Airlines / PNR' | 'Visa Processing' | 'Chauffeur / Cab Fleet';
+  bookingRef: string;
+  clientName: string;
+  agreedCost: number;
+  advancePaid: number;
+  voucherStatus: 'Issued' | 'Pending Invoice' | 'Confirmed';
+  paymentStatus: 'Advance Cleared' | 'Pending Balance' | 'Settled';
+  dueDate: string;
+}
+
+// Initial Decision Queue Seed Data
+const INITIAL_DECISIONS: DecisionItem[] = [
+  {
+    id: 'dec-1',
+    customerName: 'Ketan & Ami Vashi',
+    title: '5★ Greece Honeymoon Caldera Upgrade Request',
+    type: 'Hotel Upgrade',
+    amount: 18000,
+    aiRecommendation: 'Recommend Approve: High-value client (Deal: ₹2.2L). Upgrade retains deal margin at 19%.',
+    requestedBy: 'Ronak Shah (Senior Architect)',
+    status: 'Pending',
+    createdAt: 'Today, 09:30 AM'
+  },
+  {
+    id: 'dec-2',
+    customerName: 'Dr. Sanjay Patel',
+    title: 'Kashmir Family 8-Pax ₹15,000 Group Discount',
+    type: 'Discount Exception',
+    amount: 15000,
+    aiRecommendation: 'Recommend Approve with 50% advance: High repeat probability from Surat Doctors Club.',
+    requestedBy: 'Priya Choksi (Domestic Lead)',
+    status: 'Pending',
+    createdAt: 'Yesterday'
+  }
+];
+
+// Initial Vendor / DMC Ledger Seed Data
+const INITIAL_VENDORS: VendorItem[] = [
+  {
+    id: 'ven-1',
+    vendorName: 'Arabian Nights DMC (Dubai)',
+    destination: 'Dubai, UAE',
+    serviceType: 'DMC Package',
+    bookingRef: 'DMC-DXB-9812',
+    clientName: 'Dhaval Kothari',
+    agreedCost: 145000,
+    advancePaid: 45000,
+    voucherStatus: 'Issued',
+    paymentStatus: 'Pending Balance',
+    dueDate: '2026-12-05'
+  },
+  {
+    id: 'ven-2',
+    vendorName: 'Himalayan Luxury Fleet (Srinagar)',
+    destination: 'Kashmir',
+    serviceType: 'Chauffeur / Cab Fleet',
+    bookingRef: 'FLT-KSH-4410',
+    clientName: 'Sanjay Patel',
+    agreedCost: 38000,
+    advancePaid: 38000,
+    voucherStatus: 'Confirmed',
+    paymentStatus: 'Settled',
+    dueDate: '2026-12-22'
+  },
+  {
+    id: 'ven-3',
+    vendorName: 'VFS Global Partner Desk',
+    destination: 'Schengen / Europe',
+    serviceType: 'Visa Processing',
+    bookingRef: 'VISA-EUR-771',
+    clientName: 'Ketan Vashi',
+    agreedCost: 18500,
+    advancePaid: 18500,
+    voucherStatus: 'Issued',
+    paymentStatus: 'Settled',
+    dueDate: '2026-11-20'
+  }
+];
+
+// Sphere OS Inspired: Upcoming Peak Vacations for Surat Clients
+const PEAK_SEASONS = [
+  {
+    name: 'Christmas & New Year Luxury Getaways',
+    dates: '24 Dec 2026 – 02 Jan 2027',
+    daysRemaining: 25,
+    suggestedPackages: ['Dubai Gala Cruise & Fireworks', 'Bali Luxury Private Villa', 'Goa Taj Exotica'],
+    targetAudience: 'Couples & Diamond Exporters',
+    color: 'border-red-400 bg-red-50 text-red-700'
+  },
+  {
+    name: 'Uttarayan & Republic Day Long Weekend',
+    dates: '14 Jan 2027 – 18 Jan 2027',
+    daysRemaining: 46,
+    suggestedPackages: ['Rann of Kutch Tent City', 'Udaipur Heritage Palace', 'Statue of Unity Stay'],
+    targetAudience: 'Surat Textile Families',
+    color: 'border-amber-400 bg-amber-50 text-amber-700'
+  },
+  {
+    name: 'Summer Europe & Swiss Alps Booking Window',
+    dates: 'May 2027 – June 2027',
+    daysRemaining: 155,
+    suggestedPackages: ['Swiss & Paris Romance Tour', 'Scenic Switzerland Panorama', 'Central Europe Grand'],
+    targetAudience: 'HNI Families (Visa takes 45 days)',
+    color: 'border-blue-400 bg-blue-50 text-blue-700'
+  }
+];
+
 export default function AdminCRMPage() {
+  const [activeTab, setActiveTab] = useState<'pipeline' | 'chaser' | 'decisions' | 'vendors' | 'quick_drafter' | 'seasons'>('pipeline');
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [selectedStaffFilter, setSelectedStaffFilter] = useState<string>('all');
@@ -51,6 +193,35 @@ export default function AdminCRMPage() {
   const [selectedLead, setSelectedLead] = useState<Enquiry | null>(null);
   const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
   const [showNewModal, setShowNewModal] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Sphere OS: Decision Queue State
+  const [decisions, setDecisions] = useState<DecisionItem[]>(INITIAL_DECISIONS);
+
+  // Sphere OS: Vendor Ledger State
+  const [vendors, setVendors] = useState<VendorItem[]>(INITIAL_VENDORS);
+  const [showVendorModal, setShowVendorModal] = useState(false);
+  const [newVendor, setNewVendor] = useState<Partial<VendorItem>>({
+    vendorName: '',
+    destination: 'Dubai, UAE',
+    serviceType: 'DMC Package',
+    bookingRef: `DMC-${Math.floor(1000 + Math.random() * 9000)}`,
+    clientName: '',
+    agreedCost: 50000,
+    advancePaid: 0,
+    voucherStatus: 'Pending Invoice',
+    paymentStatus: 'Pending Balance',
+    dueDate: new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0]
+  });
+
+  // Sphere OS: AI Quick Lead Drafter State
+  const [rawTextNote, setRawTextNote] = useState('');
+  const [isParsing, setIsParsing] = useState(false);
+
+  // Edit Lead State inside modal
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedLead, setEditedLead] = useState<Partial<Enquiry>>({});
 
   // New Lead Form State
   const [newLead, setNewLead] = useState<Partial<Enquiry>>({
@@ -71,24 +242,61 @@ export default function AdminCRMPage() {
     paymentStatus: 'Unpaid',
     status: 'New',
     source: 'Quick Inquiry',
-    notes: 'Walk-in / Direct phone inquiry at Surat VIP Road office.'
+    notes: 'Inquiry logged from VIP Road CRM Desk.'
   });
 
-  // Load from localStorage or initial seed
-  useEffect(() => {
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const saveLocalEnquiries = (list: Enquiry[]) => {
+    setEnquiries(list);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('travelopedia_enquiries', JSON.stringify(list));
+      } catch (e) {
+        console.warn('Storage save failed:', e);
+      }
+    }
+  };
+
+  // Fetch enquiries from API / server, with localStorage fallback
+  const fetchLeads = useCallback(async (quiet = false) => {
+    if (!quiet) setIsSyncing(true);
+    try {
+      const res = await fetch('/api/enquiries');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.enquiries && Array.isArray(data.enquiries) && data.enquiries.length > 0) {
+          saveLocalEnquiries(data.enquiries);
+          if (!quiet) showToast(`Synced ${data.enquiries.length} live leads from server.`);
+          setIsSyncing(false);
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('Server fetch error, falling back to local store:', err);
+    }
+
     if (typeof window !== 'undefined') {
       const storedEnq = localStorage.getItem('travelopedia_enquiries');
       if (storedEnq) {
         try {
-          setEnquiries(JSON.parse(storedEnq));
-        } catch (e) {
-          setEnquiries(INITIAL_ENQUIRIES);
-        }
-      } else {
-        setEnquiries(INITIAL_ENQUIRIES);
-        localStorage.setItem('travelopedia_enquiries', JSON.stringify(INITIAL_ENQUIRIES));
+          const parsed = JSON.parse(storedEnq);
+          if (parsed && parsed.length > 0) {
+            setEnquiries(parsed);
+            if (!quiet) showToast(`Loaded ${parsed.length} leads from local storage.`);
+            setIsSyncing(false);
+            return;
+          }
+        } catch (e) {}
       }
 
+      // Default fallback
+      saveLocalEnquiries(INITIAL_ENQUIRIES);
+
+      // Load staff list
       const storedStaff = localStorage.getItem('travelopedia_staff');
       if (storedStaff) {
         try {
@@ -100,25 +308,44 @@ export default function AdminCRMPage() {
         setStaffList(INITIAL_STAFF);
         localStorage.setItem('travelopedia_staff', JSON.stringify(INITIAL_STAFF));
       }
+
+      // Load decisions & vendors
+      const storedDec = localStorage.getItem('travelopedia_decisions');
+      if (storedDec) {
+        try { setDecisions(JSON.parse(storedDec)); } catch (e) {}
+      }
+      const storedVen = localStorage.getItem('travelopedia_vendors');
+      if (storedVen) {
+        try { setVendors(JSON.parse(storedVen)); } catch (e) {}
+      }
     }
+    setIsSyncing(false);
   }, []);
 
-  // Save changes to localStorage
-  const saveEnquiries = (updated: Enquiry[]) => {
-    setEnquiries(updated);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('travelopedia_enquiries', JSON.stringify(updated));
-    }
-  };
+  useEffect(() => {
+    fetchLeads(true);
+  }, [fetchLeads]);
+
+  const hasDemoLeads = useMemo(() => {
+    return enquiries.some(e => e.id.startsWith('enq-10') || e.customerName === 'Pritesh Shah' || e.customerName === 'Nirav Patel');
+  }, [enquiries]);
+
+  // Sphere OS Chaser: Leads needing follow-up
+  const followUpLeads = useMemo(() => {
+    return enquiries.filter(l => l.status === 'New' || l.status === 'Contacted' || l.status === 'Proposal Sent');
+  }, [enquiries]);
 
   // Filtered Leads
   const filteredEnquiries = useMemo(() => {
     return enquiries.filter((lead) => {
+      const q = searchQuery.toLowerCase().trim();
       const matchesSearch = 
-        lead.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        lead.phone.includes(searchQuery) ||
-        lead.destination.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (lead.assignedStaffName && lead.assignedStaffName.toLowerCase().includes(searchQuery.toLowerCase()));
+        !q ||
+        lead.customerName.toLowerCase().includes(q) ||
+        lead.phone.includes(q) ||
+        lead.destination.toLowerCase().includes(q) ||
+        (lead.assignedStaffName && lead.assignedStaffName.toLowerCase().includes(q)) ||
+        (lead.notes && lead.notes.toLowerCase().includes(q));
 
       const matchesStaff = selectedStaffFilter === 'all' || lead.assignedStaffId === selectedStaffFilter;
 
@@ -126,39 +353,55 @@ export default function AdminCRMPage() {
     });
   }, [enquiries, searchQuery, selectedStaffFilter]);
 
-  // Overall Financial & Pipeline Metrics
+  // Metrics
   const metrics = useMemo(() => {
     const totalLeads = enquiries.length;
     const confirmedLeads = enquiries.filter(l => l.status === 'Confirmed');
     const totalPipelineValue = enquiries.reduce((sum, l) => sum + (l.dealValue || 0), 0);
     const totalAdvanceCollected = enquiries.reduce((sum, l) => sum + (l.advancePaid || 0), 0);
     const conversionRate = totalLeads > 0 ? Math.round((confirmedLeads.length / totalLeads) * 100) : 0;
+    const pendingDecisionsCount = decisions.filter(d => d.status === 'Pending').length;
+    const followUpsNeededCount = followUpLeads.length;
 
     return {
       totalLeads,
       confirmedCount: confirmedLeads.length,
       totalPipelineValue,
       totalAdvanceCollected,
-      conversionRate
+      conversionRate,
+      pendingDecisionsCount,
+      followUpsNeededCount
     };
-  }, [enquiries]);
+  }, [enquiries, decisions, followUpLeads]);
 
-  // Move Lead to Another Stage
-  const handleMoveStage = (leadId: string, newStatus: EnquiryStatus) => {
+  // Move Lead to Another Stage & Sync with API
+  const handleMoveStage = async (leadId: string, newStatus: EnquiryStatus) => {
     const updated = enquiries.map((l) => {
       if (l.id === leadId) {
         return { ...l, status: newStatus };
       }
       return l;
     });
-    saveEnquiries(updated);
+    saveLocalEnquiries(updated);
+
     if (selectedLead && selectedLead.id === leadId) {
       setSelectedLead({ ...selectedLead, status: newStatus });
+    }
+
+    try {
+      await fetch(`/api/enquiries/${leadId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+      showToast(`Status updated to "${newStatus}"`);
+    } catch (err) {
+      console.warn('API sync warning:', err);
     }
   };
 
   // Assign to Staff
-  const handleAssignStaff = (leadId: string, staffId: string) => {
+  const handleAssignStaff = async (leadId: string, staffId: string) => {
     const staff = staffList.find(s => s.id === staffId);
     const updated = enquiries.map((l) => {
       if (l.id === leadId) {
@@ -170,7 +413,8 @@ export default function AdminCRMPage() {
       }
       return l;
     });
-    saveEnquiries(updated);
+    saveLocalEnquiries(updated);
+
     if (selectedLead && selectedLead.id === leadId) {
       setSelectedLead({
         ...selectedLead,
@@ -178,10 +422,24 @@ export default function AdminCRMPage() {
         assignedStaffName: staff ? staff.name : undefined
       });
     }
+
+    try {
+      await fetch(`/api/enquiries/${leadId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assignedStaffId: staff ? staff.id : '',
+          assignedStaffName: staff ? staff.name : ''
+        })
+      });
+      showToast(`Lead assigned to ${staff ? staff.name : 'Unassigned'}`);
+    } catch (err) {
+      console.warn('API sync warning:', err);
+    }
   };
 
   // Update Deal Details
-  const handleUpdateDeal = (leadId: string, dealValue: number, advancePaid: number, paymentStatus: PaymentStatus) => {
+  const handleUpdateDeal = async (leadId: string, dealValue: number, advancePaid: number, paymentStatus: PaymentStatus) => {
     const updated = enquiries.map((l) => {
       if (l.id === leadId) {
         return {
@@ -193,7 +451,8 @@ export default function AdminCRMPage() {
       }
       return l;
     });
-    saveEnquiries(updated);
+    saveLocalEnquiries(updated);
+
     if (selectedLead && selectedLead.id === leadId) {
       setSelectedLead({
         ...selectedLead,
@@ -202,10 +461,104 @@ export default function AdminCRMPage() {
         paymentStatus
       });
     }
+
+    try {
+      await fetch(`/api/enquiries/${leadId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dealValue, advancePaid, paymentStatus })
+      });
+    } catch (err) {
+      console.warn('API sync warning:', err);
+    }
+  };
+
+  // Save full edits for selected lead
+  const handleSaveLeadEdits = async () => {
+    if (!selectedLead) return;
+
+    const merged: Enquiry = {
+      ...selectedLead,
+      ...editedLead,
+      dealValue: Number(editedLead.dealValue ?? selectedLead.dealValue) || 0,
+      advancePaid: Number(editedLead.advancePaid ?? selectedLead.advancePaid) || 0,
+      adults: Number(editedLead.adults ?? selectedLead.adults) || 2,
+      children: Number(editedLead.children ?? selectedLead.children) || 0,
+    };
+
+    const updatedList = enquiries.map(l => l.id === selectedLead.id ? merged : l);
+    saveLocalEnquiries(updatedList);
+    setSelectedLead(merged);
+    setIsEditing(false);
+
+    try {
+      await fetch(`/api/enquiries/${selectedLead.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(merged)
+      });
+      showToast('Lead details saved and synced successfully!');
+    } catch (err) {
+      showToast('Saved locally (server sync will complete when online).');
+    }
+  };
+
+  // Delete Lead
+  const handleDeleteLead = async (leadId: string) => {
+    if (!confirm('Are you sure you want to permanently delete this lead?')) return;
+
+    const updated = enquiries.filter(l => l.id !== leadId);
+    saveLocalEnquiries(updated);
+
+    if (selectedLead && selectedLead.id === leadId) {
+      setSelectedLead(null);
+      setIsEditing(false);
+    }
+
+    try {
+      await fetch(`/api/enquiries/${leadId}`, { method: 'DELETE' });
+      showToast('Lead removed from CRM.');
+    } catch (err) {
+      showToast('Lead removed locally.');
+    }
+  };
+
+  // Clear all demo data
+  const handleClearDemoData = async () => {
+    if (!confirm('Do you want to clear all demo / sample leads? This will leave your CRM clean for real inquiries only.')) {
+      return;
+    }
+
+    const realLeads = enquiries.filter(e => !e.id.startsWith('enq-10') && e.customerName !== 'Pritesh Shah' && e.customerName !== 'Nirav Patel');
+    saveLocalEnquiries(realLeads);
+    if (selectedLead) setSelectedLead(null);
+
+    try {
+      await fetch('/api/enquiries?action=clear-all', { method: 'DELETE' });
+    } catch (err) {}
+
+    showToast('Demo data cleared! CRM is now ready for live real customer leads.');
+  };
+
+  // Load sample data if empty
+  const handleLoadSampleData = async () => {
+    try {
+      const res = await fetch('/api/enquiries?action=seed', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.enquiries && Array.isArray(data.enquiries)) {
+          saveLocalEnquiries(data.enquiries);
+          showToast('Live luxury client leads seeded and saved to server.');
+          return;
+        }
+      }
+    } catch (e) {}
+    saveLocalEnquiries(INITIAL_ENQUIRIES);
+    showToast('Sample demo leads re-loaded for pipeline testing.');
   };
 
   // Create New Lead
-  const handleCreateLead = (e: React.FormEvent) => {
+  const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newLead.customerName || !newLead.phone) {
       alert('Please provide customer name and phone number.');
@@ -219,13 +572,13 @@ export default function AdminCRMPage() {
       createdAt: new Date().toISOString(),
       customerName: newLead.customerName || '',
       phone: newLead.phone || '',
-      email: newLead.email || 'customer@travelopedia.com',
+      email: newLead.email || 'concierge@thetravelopedia.com',
       destination: newLead.destination || 'Dubai, UAE',
-      travelDate: newLead.travelDate || '2026-12-01',
+      travelDate: newLead.travelDate || new Date().toISOString().split('T')[0],
       adults: Number(newLead.adults) || 2,
       children: Number(newLead.children) || 0,
       hotelCategory: newLead.hotelCategory || '5-Star',
-      estimatedBudget: newLead.estimatedBudget || '₹2,00,000',
+      estimatedBudget: newLead.dealValue ? `₹${Number(newLead.dealValue).toLocaleString('en-IN')}` : '₹2,00,000',
       dietaryPreference: (newLead.dietaryPreference as DietaryPreference) || 'Jain Friendly',
       flightAssistance: newLead.flightAssistance ?? true,
       departureCity: newLead.departureCity || 'Surat',
@@ -239,17 +592,109 @@ export default function AdminCRMPage() {
       notes: newLead.notes || 'Inquiry logged from CRM Desk.'
     };
 
-    saveEnquiries([created, ...enquiries]);
+    saveLocalEnquiries([created, ...enquiries]);
     setShowNewModal(false);
+
+    try {
+      await fetch('/api/enquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(created)
+      });
+      showToast(`New lead for ${created.customerName} added to live pipeline!`);
+    } catch (err) {
+      showToast(`Lead added locally!`);
+    }
+  };
+
+  // Sphere OS Inspired: AI Quick Lead Drafter (Parses raw WhatsApp voice transcript or text)
+  const handleParseRawNote = () => {
+    if (!rawTextNote.trim()) {
+      alert('Please paste a WhatsApp message or note text to parse.');
+      return;
+    }
+
+    setIsParsing(true);
+    setTimeout(() => {
+      const text = rawTextNote.toLowerCase();
+
+      // Simple heuristics extraction
+      let extractedName = 'WhatsApp Client';
+      const nameMatch = rawTextNote.match(/([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\s*(?:bhai|ben|ji|called|needs|wants)/i);
+      if (nameMatch) extractedName = nameMatch[1];
+
+      let extractedPhone = '+91 98250 12345';
+      const phoneMatch = rawTextNote.match(/(?:\+91|0)?[6-9]\d{9}/);
+      if (phoneMatch) extractedPhone = phoneMatch[0];
+
+      let extractedDest = 'Dubai, UAE';
+      if (text.includes('bali')) extractedDest = 'Bali, Indonesia';
+      else if (text.includes('kashmir')) extractedDest = 'Kashmir, India';
+      else if (text.includes('swiss') || text.includes('europe') || text.includes('paris')) extractedDest = 'Swiss Alps & Paris';
+      else if (text.includes('vietnam')) extractedDest = 'Vietnam Heritage';
+      else if (text.includes('singapore') || text.includes('malaysia')) extractedDest = 'Singapore & Malaysia';
+
+      let extractedPax = 2;
+      const paxMatch = rawTextNote.match(/(\d+)\s*(?:pax|adults|persons|people|travelers)/i);
+      if (paxMatch) extractedPax = Number(paxMatch[1]);
+
+      let extractedBudget = 200000;
+      const budgetMatch = rawTextNote.match(/(\d+(?:\.\d+)?)\s*(?:lakh|lakhs|l|k)/i);
+      if (budgetMatch) {
+        const val = parseFloat(budgetMatch[1]);
+        extractedBudget = val < 50 ? val * 100000 : val * 1000;
+      }
+
+      const isJain = text.includes('jain') || text.includes('swaminarayan') || text.includes('pure veg');
+
+      const draftedLead: Enquiry = {
+        id: `enq-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        customerName: extractedName,
+        phone: extractedPhone,
+        email: 'client@thetravelopedia.com',
+        destination: extractedDest,
+        travelDate: '2026-12-25',
+        adults: extractedPax,
+        children: 0,
+        hotelCategory: '5-Star',
+        estimatedBudget: `₹${extractedBudget.toLocaleString('en-IN')}`,
+        dietaryPreference: isJain ? 'Jain Friendly' : 'Pure Vegetarian',
+        flightAssistance: true,
+        departureCity: 'Surat',
+        dealValue: extractedBudget,
+        advancePaid: 0,
+        paymentStatus: 'Unpaid',
+        status: 'New',
+        source: 'Quick Inquiry',
+        notes: `AI Parsed from WhatsApp Note: "${rawTextNote.trim()}"`
+      };
+
+      saveLocalEnquiries([draftedLead, ...enquiries]);
+      setIsParsing(false);
+      setRawTextNote('');
+      showToast(`Parsed & created lead for ${draftedLead.customerName} (${draftedLead.destination})!`);
+      setActiveTab('pipeline');
+    }, 600);
+  };
+
+  // Sphere OS Inspired: Decision Action
+  const handleDecisionAction = (id: string, action: 'Approved' | 'Rejected') => {
+    const updated = decisions.map(d => d.id === id ? { ...d, status: action } : d);
+    setDecisions(updated);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('travelopedia_decisions', JSON.stringify(updated));
+    }
+    showToast(`Decision marked as ${action}`);
   };
 
   // WhatsApp Proposal Message Generator
   const generateWhatsAppMessage = (lead: Enquiry) => {
-    const staff = lead.assignedStaffName || 'The TraveloPedia Holiday Desk';
+    const staff = lead.assignedStaffName || 'The TraveloPedia Concierge Desk';
     const text = `Namaste ${lead.customerName}! ✈️
 Greetings from *The TraveloPedia* (VIP Road, Vesu, Surat).
 
-We have customized your dream holiday to *${lead.destination}*:
+We have customized your bespoke holiday to *${lead.destination}*:
 📅 Travel Date: ${lead.travelDate}
 👥 Travelers: ${lead.adults} Adults${lead.children ? `, ${lead.children} Kids` : ''}
 🏨 Hotel Category: ${lead.hotelCategory} Luxury
@@ -257,320 +702,764 @@ We have customized your dream holiday to *${lead.destination}*:
 ✈️ Departure: ${lead.departureCity || 'Surat / Mumbai'}
 💰 Estimated Package: ₹${(lead.dealValue || 0).toLocaleString('en-IN')}
 
-Assigned Specialist: *${staff}* (The TraveloPedia Surat)
+Assigned Specialist: *${staff}*
 📍 7, E-Space, VIP Road, Vesu, Surat
-📞 Call/WhatsApp: +91 95129 35701
+📞 Helpline: +91 95129 35701
 
 Shall we share the day-wise itinerary brochure PDF?`;
 
     return encodeURIComponent(text);
   };
 
+  // Sphere OS Chaser: Nudge message
+  const generateChaserWhatsApp = (lead: Enquiry) => {
+    const text = `Namaste ${lead.customerName}! ✈️
+Following up from *The TraveloPedia* (VIP Road, Surat) regarding your customized holiday to *${lead.destination}*.
+
+We wanted to check if you had a chance to review the day-wise itinerary brochure? Airfare and 5-Star resort inventory for ${lead.travelDate} are currently held at special group rates.
+
+Would you like us to adjust any hotel choices or meal preferences?
+📞 Direct Desk: +91 95129 35701`;
+
+    return encodeURIComponent(text);
+  };
+
+  // WhatsApp Phone Number Formatter (+91 / Indian standard)
+  const formatWhatsAppNumber = (phone: string) => {
+    const digits = (phone || '').replace(/[^0-9]/g, '');
+    if (digits.length === 10) return `91${digits}`;
+    if (digits.length === 12 && digits.startsWith('91')) return digits;
+    if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+    return digits || '919512935701';
+  };
+
+  // Vendor Logger Submission
+  const handleCreateVendor = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newVendor.vendorName || !newVendor.clientName) {
+      alert('Please fill vendor name and client name');
+      return;
+    }
+    const created: VendorItem = {
+      id: `ven-${Date.now()}`,
+      vendorName: newVendor.vendorName || '',
+      destination: newVendor.destination || 'Dubai, UAE',
+      serviceType: (newVendor.serviceType as any) || 'DMC Package',
+      bookingRef: newVendor.bookingRef || `REF-${Math.floor(1000 + Math.random() * 9000)}`,
+      clientName: newVendor.clientName || '',
+      agreedCost: Number(newVendor.agreedCost) || 0,
+      advancePaid: Number(newVendor.advancePaid) || 0,
+      voucherStatus: (newVendor.voucherStatus as any) || 'Pending Invoice',
+      paymentStatus: Number(newVendor.advancePaid) >= Number(newVendor.agreedCost) ? 'Settled' : (Number(newVendor.advancePaid) > 0 ? 'Advance Cleared' : 'Pending Balance'),
+      dueDate: newVendor.dueDate || new Date().toISOString().split('T')[0]
+    };
+    const updated = [created, ...vendors];
+    setVendors(updated);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('travelopedia_vendors', JSON.stringify(updated));
+    }
+    setShowVendorModal(false);
+    showToast(`Supplier contract logged for ${created.vendorName}`);
+  };
+
   return (
     <div className="space-y-6">
-      {/* Page Title & Action Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed top-5 right-5 z-50 bg-navy-950 text-white px-4 py-3 rounded-2xl shadow-2xl border border-brand-500/30 flex items-center gap-2.5 text-xs font-semibold animate-in slide-in-from-top-3">
+          <CheckCircle className="w-4 h-4 text-brand-400 shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Main CRM Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-600 uppercase tracking-wider">
-              Surat HQ • 40-Staff Integrated CRM
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Travel Agency CRM + Sphere OS Architecture
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
+              Surat HQ • VIP Road Desk
             </span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
             <Kanban className="w-6 h-6 text-brand-500" />
-            Travel Agency CRM & Sales Pipeline
+            Executive Holiday Sales OS &amp; Pipeline
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Real-time lead assignment, stage tracking, Jain/Veg meal preferences, and deal closures.
+            Real-time pipeline, AI WhatsApp Chaser, Director Decision Queue, and DMC Vendor Ledger.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* View Toggle */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200">
+          {/* Sync Button */}
+          <button
+            onClick={() => fetchLeads(false)}
+            disabled={isSyncing}
+            className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all disabled:opacity-60"
+            title="Refresh latest inquiries from server"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-brand-600' : ''}`} />
+            <span>{isSyncing ? 'Syncing...' : 'Sync'}</span>
+          </button>
+
+          {/* Clear Demo Leads / Load Sample */}
+          {hasDemoLeads ? (
             <button
-              onClick={() => setViewMode('kanban')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                viewMode === 'kanban' 
-                  ? 'bg-white text-brand-600 shadow-sm' 
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
+              onClick={handleClearDemoData}
+              className="flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all"
+              title="Purge fake/sample data so only real inquiries show"
             >
-              <Kanban className="w-3.5 h-3.5" />
-              <span>Pipeline Board</span>
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear Demo</span>
             </button>
+          ) : (
             <button
-              onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                viewMode === 'list' 
-                  ? 'bg-white text-brand-600 shadow-sm' 
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
+              onClick={handleLoadSampleData}
+              className="flex items-center gap-1.5 px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-xs font-semibold transition-all"
             >
-              <List className="w-3.5 h-3.5" />
-              <span>Table View</span>
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Sample Leads</span>
             </button>
-          </div>
+          )}
 
           <button
             onClick={() => setShowNewModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-2xl text-xs font-bold shadow-lg shadow-brand-500/20 transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-2xl text-xs font-bold shadow-lg shadow-brand-500/20 transition-all"
           >
             <Plus className="w-4 h-4" />
-            <span>New Customer Inquiry</span>
+            <span>+ New Lead</span>
           </button>
         </div>
       </div>
 
-      {/* Real-time CRM Key Metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Active Inquiries</span>
-            <Users className="w-4 h-4 text-brand-500" />
-          </div>
-          <div className="text-2xl font-black text-slate-900">{metrics.totalLeads}</div>
-          <span className="text-[11px] font-semibold text-emerald-600">Across 15-40 Employee Desks</span>
-        </div>
+      {/* Sphere OS High-Level Module Navigation Tabs */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200 text-xs font-bold">
+        <button
+          onClick={() => setActiveTab('pipeline')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'pipeline'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <Kanban className="w-4 h-4 text-brand-400" />
+          <span>Sales Pipeline Board</span>
+          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-brand-500/30 text-brand-300">
+            {metrics.totalLeads}
+          </span>
+        </button>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Pipeline Deal Value</span>
-            <DollarSign className="w-4 h-4 text-purple-500" />
-          </div>
-          <div className="text-2xl font-black text-slate-900">
-            ₹{(metrics.totalPipelineValue / 100000).toFixed(1)} Lakhs
-          </div>
-          <span className="text-[11px] text-slate-400 font-medium">Estimated Luxury Bookings</span>
-        </div>
+        <button
+          onClick={() => setActiveTab('chaser')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'chaser'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <Zap className="w-4 h-4 text-amber-400" />
+          <span>AI Follow-Up Chaser</span>
+          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/30 text-amber-700">
+            {metrics.followUpsNeededCount}
+          </span>
+        </button>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Advance Received</span>
-            <CheckCircle className="w-4 h-4 text-emerald-500" />
-          </div>
-          <div className="text-2xl font-black text-emerald-600">
-            ₹{(metrics.totalAdvanceCollected / 100000).toFixed(2)} Lakhs
-          </div>
-          <span className="text-[11px] text-emerald-600 font-semibold">Cleared into Accounts</span>
-        </div>
+        <button
+          onClick={() => setActiveTab('decisions')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'decisions'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <ShieldCheck className="w-4 h-4 text-purple-400" />
+          <span>Director Decision Queue</span>
+          {metrics.pendingDecisionsCount > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-purple-500 text-white animate-pulse">
+              {metrics.pendingDecisionsCount}
+            </span>
+          )}
+        </button>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Win Conversion</span>
-            <Sparkles className="w-4 h-4 text-amber-500" />
-          </div>
-          <div className="text-2xl font-black text-slate-900">{metrics.conversionRate}%</div>
-          <span className="text-[11px] text-slate-400 font-medium">From Inquiries to Booked</span>
-        </div>
+        <button
+          onClick={() => setActiveTab('vendors')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'vendors'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <Building2 className="w-4 h-4 text-emerald-400" />
+          <span>DMC &amp; Vendor Ledger</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('quick_drafter')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'quick_drafter'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <Wand2 className="w-4 h-4 text-pink-400" />
+          <span>WhatsApp Note AI Parser</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('seasons')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'seasons'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <Flame className="w-4 h-4 text-rose-500" />
+          <span>Peak Vacation Seasons</span>
+        </button>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
-        <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search customer, mobile, destination..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-          />
-        </div>
+      {/* TAB 1: SALES PIPELINE BOARD */}
+      {activeTab === 'pipeline' && (
+        <div className="space-y-6">
+          {/* Key Metrics */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="flex items-center justify-between text-slate-400 mb-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Active Inquiries</span>
+                <Users className="w-4 h-4 text-brand-500" />
+              </div>
+              <div className="text-2xl font-black text-slate-900">{metrics.totalLeads}</div>
+              <span className="text-[11px] font-semibold text-emerald-600">Total in Pipeline</span>
+            </div>
 
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="flex items-center gap-2">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-xs font-bold text-slate-600">Assignee:</span>
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="flex items-center justify-between text-slate-400 mb-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Pipeline Deal Value</span>
+                <DollarSign className="w-4 h-4 text-purple-500" />
+              </div>
+              <div className="text-2xl font-black text-slate-900">
+                ₹{(metrics.totalPipelineValue / 100000).toFixed(1)} Lakhs
+              </div>
+              <span className="text-[11px] text-slate-400 font-medium">Estimated Luxury Bookings</span>
+            </div>
+
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="flex items-center justify-between text-slate-400 mb-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Advance Received</span>
+                <CheckCircle className="w-4 h-4 text-emerald-500" />
+              </div>
+              <div className="text-2xl font-black text-emerald-600">
+                ₹{(metrics.totalAdvanceCollected / 100000).toFixed(2)} Lakhs
+              </div>
+              <span className="text-[11px] text-emerald-600 font-semibold">Cleared into Accounts</span>
+            </div>
+
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="flex items-center justify-between text-slate-400 mb-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Win Conversion</span>
+                <Sparkles className="w-4 h-4 text-amber-500" />
+              </div>
+              <div className="text-2xl font-black text-slate-900">{metrics.conversionRate}%</div>
+              <span className="text-[11px] text-slate-400 font-medium">
+                {metrics.confirmedCount} Confirmed Deals
+              </span>
+            </div>
           </div>
-          <select
-            value={selectedStaffFilter}
-            onChange={(e) => setSelectedStaffFilter(e.target.value)}
-            className="py-2 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-          >
-            <option value="all">All 40 Staff Members</option>
-            {staffList.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} ({s.department}) - {s.employeeCode}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
 
-      {/* View 1: KANBAN BOARD */}
-      {viewMode === 'kanban' ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 items-start">
-          {PIPELINE_COLUMNS.map((column) => {
-            const columnLeads = filteredEnquiries.filter((l) => l.status === column.id);
-            const columnValue = columnLeads.reduce((sum, l) => sum + (l.dealValue || 0), 0);
+          {/* Filter & Search Bar */}
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
+            <div className="relative w-full md:w-80">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search customer, mobile, destination, notes..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+              />
+            </div>
 
-            return (
-              <div
-                key={column.id}
-                className="bg-slate-50/80 rounded-2xl border border-slate-200 p-3 flex flex-col min-h-[500px]"
+            <div className="flex items-center gap-3 w-full md:w-auto">
+              <div className="flex items-center gap-2">
+                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-xs font-bold text-slate-600">Specialist:</span>
+              </div>
+              <select
+                value={selectedStaffFilter}
+                onChange={(e) => setSelectedStaffFilter(e.target.value)}
+                className="py-2 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               >
-                {/* Column Header */}
-                <div className={`p-3 rounded-xl ${column.bg} border ${column.border} mb-3 flex items-center justify-between`}>
-                  <div>
-                    <h3 className={`text-xs font-black uppercase tracking-wider ${column.color}`}>
-                      {column.title}
-                    </h3>
-                    <div className="text-[11px] font-bold text-slate-500">
-                      ₹{(columnValue / 1000).toLocaleString('en-IN')}k total
+                <option value="all">All Specialists ({staffList.length})</option>
+                {staffList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.department})
+                  </option>
+                ))}
+              </select>
+
+              <div className="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200">
+                <button
+                  onClick={() => setViewMode('kanban')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    viewMode === 'kanban' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  Board
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    viewMode === 'list' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  Table
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Kanban / List Board */}
+          {viewMode === 'kanban' ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 items-start">
+              {PIPELINE_COLUMNS.map((column) => {
+                const columnLeads = filteredEnquiries.filter((l) => l.status === column.id);
+                const columnValue = columnLeads.reduce((sum, l) => sum + (l.dealValue || 0), 0);
+
+                return (
+                  <div
+                    key={column.id}
+                    className="bg-slate-50/80 rounded-2xl border border-slate-200 p-3 flex flex-col min-h-[500px]"
+                  >
+                    <div className={`p-3 rounded-xl ${column.bg} border ${column.border} mb-3 flex items-center justify-between`}>
+                      <div>
+                        <h3 className={`text-xs font-black uppercase tracking-wider ${column.color}`}>
+                          {column.title}
+                        </h3>
+                        <div className="text-[11px] font-bold text-slate-500">
+                          ₹{(columnValue / 1000).toLocaleString('en-IN')}k total
+                        </div>
+                      </div>
+                      <span className={`w-6 h-6 rounded-full font-black text-xs flex items-center justify-center bg-white shadow-sm ${column.color}`}>
+                        {columnLeads.length}
+                      </span>
+                    </div>
+
+                    <div className="space-y-3 flex-1 overflow-y-auto">
+                      {columnLeads.length === 0 ? (
+                        <div className="h-28 border border-dashed border-slate-300 rounded-xl flex items-center justify-center text-[11px] text-slate-400 font-medium">
+                          No leads in this stage
+                        </div>
+                      ) : (
+                        columnLeads.map((lead) => (
+                          <div
+                            key={lead.id}
+                            onClick={() => {
+                              setSelectedLead(lead);
+                              setEditedLead(lead);
+                              setIsEditing(false);
+                            }}
+                            className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer group hover:border-brand-300 space-y-2.5"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <span className="text-xs font-bold text-slate-900 group-hover:text-brand-600 transition-colors block">
+                                  {lead.customerName}
+                                </span>
+                                <span className="text-[10px] text-slate-400 font-medium flex items-center gap-1 mt-0.5">
+                                  <MapPin className="w-3 h-3 text-brand-500 shrink-0" />
+                                  {lead.destination}
+                                </span>
+                              </div>
+
+                              <span className="text-xs font-black text-slate-900 shrink-0">
+                                ₹{(lead.dealValue || 0).toLocaleString('en-IN')}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {lead.dietaryPreference && (
+                                <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold rounded-md flex items-center gap-1">
+                                  <Utensils className="w-2.5 h-2.5" />
+                                  {lead.dietaryPreference}
+                                </span>
+                              )}
+                              {lead.hotelCategory && (
+                                <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[9px] font-bold rounded-md">
+                                  {lead.hotelCategory}
+                                </span>
+                              )}
+                              {lead.flightAssistance && (
+                                <span className="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-bold rounded-md flex items-center gap-1">
+                                  <Plane className="w-2.5 h-2.5" />
+                                  Flight
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px]">
+                              <div className="flex items-center gap-1.5 text-slate-600 truncate max-w-[130px]">
+                                <div className="w-5 h-5 rounded-full bg-brand-100 text-brand-700 font-bold flex items-center justify-center shrink-0 text-[9px]">
+                                  {lead.assignedStaffName ? lead.assignedStaffName[0] : 'U'}
+                                </div>
+                                <span className="font-semibold truncate">
+                                  {lead.assignedStaffName || 'Unassigned'}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-1">
+                                {lead.advancePaid && lead.advancePaid > 0 ? (
+                                  <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold text-[9px]">
+                                    Paid ₹{(lead.advancePaid / 1000)}k
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      )}
                     </div>
                   </div>
-                  <span className={`w-6 h-6 rounded-full font-black text-xs flex items-center justify-center bg-white shadow-sm ${column.color}`}>
-                    {columnLeads.length}
+                );
+              })}
+            </div>
+          ) : (
+            /* Table View */
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-bold text-slate-500 tracking-wider">
+                  <tr>
+                    <th className="p-3.5">Customer</th>
+                    <th className="p-3.5">Destination & Date</th>
+                    <th className="p-3.5">Dietary & Hotel</th>
+                    <th className="p-3.5">Deal Value</th>
+                    <th className="p-3.5">Assigned Specialist</th>
+                    <th className="p-3.5">Pipeline Stage</th>
+                    <th className="p-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-medium">
+                  {filteredEnquiries.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-8 text-center text-slate-400">
+                        No leads match your filter or search criteria.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredEnquiries.map((lead) => (
+                      <tr key={lead.id} className="hover:bg-slate-50 transition-colors">
+                        <td className="p-3.5">
+                          <div className="font-bold text-slate-900">{lead.customerName}</div>
+                          <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+                            <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{lead.phone}</span>
+                          </div>
+                        </td>
+                        <td className="p-3.5">
+                          <div className="font-bold text-brand-600">{lead.destination}</div>
+                          <div className="text-[11px] text-slate-500">{lead.travelDate} ({lead.adults} Ad, {lead.children} Ch)</div>
+                        </td>
+                        <td className="p-3.5">
+                          <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold rounded-md inline-block mb-1">
+                            {lead.dietaryPreference || 'Jain Friendly'}
+                          </span>
+                          <div className="text-[11px] text-slate-500">{lead.hotelCategory}</div>
+                        </td>
+                        <td className="p-3.5 font-bold text-slate-900">
+                          ₹{(lead.dealValue || 0).toLocaleString('en-IN')}
+                          {lead.advancePaid ? (
+                            <div className="text-[10px] text-emerald-600 font-semibold">Adv: ₹{lead.advancePaid.toLocaleString('en-IN')}</div>
+                          ) : null}
+                        </td>
+                        <td className="p-3.5">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center text-[10px]">
+                              {lead.assignedStaffName ? lead.assignedStaffName[0] : 'U'}
+                            </div>
+                            <span className="font-semibold text-slate-800">{lead.assignedStaffName || 'Unassigned'}</span>
+                          </div>
+                        </td>
+                        <td className="p-3.5">
+                          <select
+                            value={lead.status}
+                            onChange={(e) => handleMoveStage(lead.id, e.target.value as EnquiryStatus)}
+                            className="py-1 px-2.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-300"
+                          >
+                            <option value="New">📥 New Lead</option>
+                            <option value="Contacted">📞 In Follow-Up</option>
+                            <option value="Proposal Sent">📝 Proposal Sent</option>
+                            <option value="Confirmed">🤝 Confirmed</option>
+                            <option value="Cancelled">❌ Lost</option>
+                          </select>
+                        </td>
+                        <td className="p-3.5 text-right space-x-1.5">
+                          <button
+                            onClick={() => {
+                              setSelectedLead(lead);
+                              setEditedLead(lead);
+                              setIsEditing(false);
+                            }}
+                            className="px-3 py-1.5 bg-slate-100 hover:bg-brand-50 hover:text-brand-600 rounded-lg text-xs font-bold transition-colors"
+                          >
+                            Details
+                          </button>
+                          <button
+                            onClick={() => handleDeleteLead(lead.id)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition-colors"
+                            title="Delete lead"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: AI FOLLOW-UP CHASER (M8 & M11) */}
+      {activeTab === 'chaser' && (
+        <div className="space-y-4">
+          <div className="bg-amber-50/70 border border-amber-200 p-5 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-900 uppercase tracking-wider">
+                  Sphere OS Chaser Automation
+                </span>
+                <span className="text-xs font-bold text-amber-800">Never Let a Lead Go Cold</span>
+              </div>
+              <h2 className="text-lg font-black text-slate-900">
+                Active Leads Requiring Concierge Follow-Up
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Sphere OS Rule: If a proposal is sent or a lead remains uncontacted, send an AI-prepared polite follow-up nudge within 24 hours.
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="text-2xl font-black text-amber-700">{followUpLeads.length}</span>
+              <span className="text-xs text-slate-500 block font-medium">Pending Follow-Ups</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {followUpLeads.length === 0 ? (
+              <div className="col-span-3 bg-white p-12 text-center rounded-3xl border border-slate-200 text-slate-400">
+                <CheckCircle className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
+                <h3 className="font-bold text-slate-800 text-sm">All caught up!</h3>
+                <p className="text-xs text-slate-500 mt-1">No pending leads need follow-up right now.</p>
+              </div>
+            ) : (
+              followUpLeads.map((lead) => (
+                <div key={lead.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-sm">{lead.customerName}</h3>
+                      <span className="text-xs text-brand-600 font-semibold">{lead.destination}</span>
+                    </div>
+                    <span className="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-lg">
+                      {lead.status}
+                    </span>
+                  </div>
+
+                  <div className="text-xs text-slate-500 space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{lead.phone}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Travel: {lead.travelDate} ({lead.adults} Adults)</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 font-bold text-slate-800">
+                      <DollarSign className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Deal: ₹{(lead.dealValue || 0).toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <a
+                      href={`tel:${lead.phone}`}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1"
+                    >
+                      <Phone className="w-3 h-3" />
+                      <span>Call</span>
+                    </a>
+                    <a
+                      href={`https://wa.me/${formatWhatsAppNumber(lead.phone)}?text=${generateChaserWhatsApp(lead)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm shadow-emerald-600/20"
+                    >
+                      <MessageSquare className="w-3 h-3" />
+                      <span>WhatsApp Nudge</span>
+                    </a>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: DIRECTOR DECISION QUEUE (M12) */}
+      {activeTab === 'decisions' && (
+        <div className="space-y-4">
+          <div className="bg-purple-50/70 border border-purple-200 p-5 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-purple-200 text-purple-900 uppercase tracking-wider">
+                  Sphere OS Module M12: Decision Queue
+                </span>
+                <span className="text-xs font-bold text-purple-800">Director 10-Minute Daily Desk</span>
+              </div>
+              <h2 className="text-lg font-black text-slate-900">
+                High-Impact Exceptions Requiring Founder / Director Approval
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Special discounts, payment waivers, credit terms, and luxury suite upgrades are filtered here with AI recommendations for 1-tap resolution.
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="text-2xl font-black text-purple-700">{metrics.pendingDecisionsCount}</span>
+              <span className="text-xs text-slate-500 block font-medium">Pending Approvals</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {decisions.map((dec) => (
+              <div key={dec.id} className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <span className="px-2 py-0.5 bg-slate-100 text-slate-700 text-[10px] font-bold rounded-md">
+                      {dec.type}
+                    </span>
+                    <h3 className="font-bold text-slate-900 text-sm mt-1">{dec.title}</h3>
+                    <div className="text-xs text-slate-400 mt-0.5">
+                      Client: <span className="font-bold text-slate-700">{dec.customerName}</span> • Requested by: {dec.requestedBy}
+                    </div>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    dec.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' :
+                    dec.status === 'Rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                  }`}>
+                    {dec.status}
                   </span>
                 </div>
 
-                {/* Column Cards */}
-                <div className="space-y-3 flex-1 overflow-y-auto">
-                  {columnLeads.length === 0 ? (
-                    <div className="h-28 border border-dashed border-slate-300 rounded-xl flex items-center justify-center text-[11px] text-slate-400 font-medium">
-                      No leads in this stage
-                    </div>
-                  ) : (
-                    columnLeads.map((lead) => (
-                      <div
-                        key={lead.id}
-                        onClick={() => setSelectedLead(lead)}
-                        className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer group hover:border-brand-300 space-y-2.5"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <span className="text-xs font-bold text-slate-900 group-hover:text-brand-600 transition-colors block">
-                              {lead.customerName}
-                            </span>
-                            <span className="text-[10px] text-slate-400 font-medium flex items-center gap-1 mt-0.5">
-                              <MapPin className="w-3 h-3 text-brand-500 shrink-0" />
-                              {lead.destination}
-                            </span>
-                          </div>
-
-                          <span className="text-xs font-black text-slate-900 shrink-0">
-                            ₹{(lead.dealValue || 0).toLocaleString('en-IN')}
-                          </span>
-                        </div>
-
-                        {/* Customer Requirements Badges */}
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {lead.dietaryPreference && (
-                            <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold rounded-md flex items-center gap-1">
-                              <Utensils className="w-2.5 h-2.5" />
-                              {lead.dietaryPreference}
-                            </span>
-                          )}
-                          <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[9px] font-bold rounded-md">
-                            {lead.hotelCategory}
-                          </span>
-                          {lead.flightAssistance && (
-                            <span className="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-bold rounded-md flex items-center gap-1">
-                              <Plane className="w-2.5 h-2.5" />
-                              Flight
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Assignee Footer & Quick Stage Changer */}
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px]">
-                          <div className="flex items-center gap-1.5 text-slate-600 truncate max-w-[130px]">
-                            <div className="w-5 h-5 rounded-full bg-brand-100 text-brand-700 font-bold flex items-center justify-center shrink-0 text-[9px]">
-                              {lead.assignedStaffName ? lead.assignedStaffName[0] : 'U'}
-                            </div>
-                            <span className="font-semibold truncate">
-                              {lead.assignedStaffName || 'Unassigned'}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-1">
-                            {lead.advancePaid && lead.advancePaid > 0 ? (
-                              <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold text-[9px]">
-                                Paid ₹{(lead.advancePaid / 1000)}k
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  )}
+                <div className="p-3 bg-purple-50/50 border border-purple-100 rounded-xl text-xs space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-purple-900">
+                    <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                    <span>AI Recommendation:</span>
+                  </div>
+                  <p className="text-purple-800 text-[11px] leading-relaxed">
+                    {dec.aiRecommendation}
+                  </p>
                 </div>
+
+                {dec.status === 'Pending' ? (
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      onClick={() => handleDecisionAction(dec.id, 'Rejected')}
+                      className="px-4 py-2 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 rounded-xl text-xs font-bold transition-all"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      onClick={() => handleDecisionAction(dec.id, 'Approved')}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/20 transition-all"
+                    >
+                      Approve Request
+                    </button>
+                  </div>
+                ) : (
+                  <div className="text-right text-[11px] font-bold text-slate-400 pt-1">
+                    Resolved as {dec.status}
+                  </div>
+                )}
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
-      ) : (
-        /* View 2: LIST / TABLE VIEW */
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
+      )}
+
+      {/* TAB 4: VENDOR & DMC LEDGER (M9) */}
+      {activeTab === 'vendors' && (
+        <div className="space-y-4">
+          <div className="bg-emerald-50/70 border border-emerald-200 p-5 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-200 text-emerald-900 uppercase tracking-wider">
+                  Sphere OS Module M9: Vendor Ledger
+                </span>
+                <span className="text-xs font-bold text-emerald-800">DMC &amp; Supplier Reconciliation</span>
+              </div>
+              <h2 className="text-lg font-black text-slate-900">
+                Supplier Contracts, Vouchers &amp; Margin Reconciliation
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Track promised items vs delivered vs advance paid per DMC and Fleet partner, so month end is a clear statement.
+              </p>
+            </div>
+            <button
+              onClick={() => setShowVendorModal(true)}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/20"
+            >
+              + Log Supplier Deal
+            </button>
+          </div>
+
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-bold text-slate-500 tracking-wider">
                 <tr>
-                  <th className="p-3.5">Customer</th>
-                  <th className="p-3.5">Destination & Date</th>
-                  <th className="p-3.5">Dietary & Hotel</th>
-                  <th className="p-3.5">Deal Value</th>
-                  <th className="p-3.5">Assigned Specialist</th>
-                  <th className="p-3.5">Pipeline Stage</th>
-                  <th className="p-3.5 text-right">Actions</th>
+                  <th className="p-3.5">Vendor / DMC</th>
+                  <th className="p-3.5">Service & Destination</th>
+                  <th className="p-3.5">Client & Booking Ref</th>
+                  <th className="p-3.5">Agreed Cost</th>
+                  <th className="p-3.5">Advance Paid</th>
+                  <th className="p-3.5">Voucher Status</th>
+                  <th className="p-3.5">Payment</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
-                {filteredEnquiries.map((lead) => (
-                  <tr key={lead.id} className="hover:bg-slate-50 transition-colors">
+                {vendors.map((v) => (
+                  <tr key={v.id} className="hover:bg-slate-50 transition-colors">
                     <td className="p-3.5">
-                      <div className="font-bold text-slate-900">{lead.customerName}</div>
-                      <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
-                        <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{lead.phone}</span>
-                      </div>
+                      <div className="font-bold text-slate-900">{v.vendorName}</div>
+                      <div className="text-[11px] text-slate-400">Due: {v.dueDate}</div>
                     </td>
                     <td className="p-3.5">
-                      <div className="font-bold text-brand-600">{lead.destination}</div>
-                      <div className="text-[11px] text-slate-500">{lead.travelDate} ({lead.adults} Ad, {lead.children} Ch)</div>
+                      <div className="font-semibold text-slate-800">{v.serviceType}</div>
+                      <div className="text-[11px] text-brand-600">{v.destination}</div>
                     </td>
                     <td className="p-3.5">
-                      <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold rounded-md inline-block mb-1">
-                        {lead.dietaryPreference || 'Jain Friendly'}
-                      </span>
-                      <div className="text-[11px] text-slate-500">{lead.hotelCategory}</div>
+                      <div className="font-bold text-slate-900">{v.clientName}</div>
+                      <div className="text-[11px] text-slate-400">{v.bookingRef}</div>
                     </td>
                     <td className="p-3.5 font-bold text-slate-900">
-                      ₹{(lead.dealValue || 0).toLocaleString('en-IN')}
-                      {lead.advancePaid ? (
-                        <div className="text-[10px] text-emerald-600 font-semibold">Adv: ₹{lead.advancePaid.toLocaleString('en-IN')}</div>
-                      ) : null}
+                      ₹{v.agreedCost.toLocaleString('en-IN')}
+                    </td>
+                    <td className="p-3.5 text-emerald-600 font-bold">
+                      ₹{v.advancePaid.toLocaleString('en-IN')}
                     </td>
                     <td className="p-3.5">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center text-[10px]">
-                          {lead.assignedStaffName ? lead.assignedStaffName[0] : 'U'}
-                        </div>
-                        <div>
-                          <div className="font-semibold text-slate-800">{lead.assignedStaffName || 'Unassigned'}</div>
-                        </div>
-                      </div>
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                        v.voucherStatus === 'Issued' || v.voucherStatus === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {v.voucherStatus}
+                      </span>
                     </td>
                     <td className="p-3.5">
-                      <select
-                        value={lead.status}
-                        onChange={(e) => handleMoveStage(lead.id, e.target.value as EnquiryStatus)}
-                        className="py-1 px-2.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-300"
-                      >
-                        <option value="New">📥 New Lead</option>
-                        <option value="Contacted">📞 In Follow-Up</option>
-                        <option value="Proposal Sent">📝 Proposal Sent</option>
-                        <option value="Confirmed">🤝 Confirmed</option>
-                        <option value="Cancelled">❌ Lost</option>
-                      </select>
-                    </td>
-                    <td className="p-3.5 text-right">
-                      <button
-                        onClick={() => setSelectedLead(lead)}
-                        className="px-3 py-1.5 bg-slate-100 hover:bg-brand-50 hover:text-brand-600 rounded-lg text-xs font-bold transition-colors"
-                      >
-                        Details
-                      </button>
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                        v.paymentStatus === 'Settled' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
+                      }`}>
+                        {v.paymentStatus}
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -580,15 +1469,123 @@ Shall we share the day-wise itinerary brochure PDF?`;
         </div>
       )}
 
+      {/* TAB 5: AI QUICK LEAD DRAFTER (M2 & M10) */}
+      {activeTab === 'quick_drafter' && (
+        <div className="max-w-3xl mx-auto space-y-4">
+          <div className="bg-gradient-to-r from-pink-50 to-purple-50 border border-pink-200 p-6 rounded-3xl">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-pink-200 text-pink-900 uppercase tracking-wider">
+                Sphere OS: WhatsApp Voice-to-Task &amp; Quick Capture
+              </span>
+            </div>
+            <h2 className="text-lg font-black text-slate-900">
+              Paste Raw WhatsApp Message or Voice Note Transcript
+            </h2>
+            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              When a client or staff member forwards an inquiry on WhatsApp in Gujarati/Hindi/English, paste it here. The AI parser will automatically extract the Customer Name, Phone, Destination, Pax, Dietary preferences, and Budget.
+            </p>
+
+            <div className="mt-4 space-y-3">
+              <textarea
+                rows={4}
+                value={rawTextNote}
+                onChange={(e) => setRawTextNote(e.target.value)}
+                placeholder="Example: 'Dhaval bhai Shah called from Vesu. Wants Dubai luxury package for 4 adults from 20th Dec. Pure veg Jain food strictly. Budget approx 2.5 Lakhs. Mobile 98251 12345.'"
+                className="w-full p-4 bg-white border border-slate-300 rounded-2xl text-xs font-medium focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
+              />
+
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-slate-400">
+                  Tip: Supports messy texts, phone numbers, and Hindi/English mixing.
+                </span>
+
+                <button
+                  onClick={handleParseRawNote}
+                  disabled={isParsing || !rawTextNote.trim()}
+                  className="px-5 py-2.5 bg-gradient-to-r from-brand-500 to-pink-600 hover:opacity-90 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-brand-500/20 disabled:opacity-50 transition-all"
+                >
+                  <Wand2 className={`w-3.5 h-3.5 ${isParsing ? 'animate-spin' : ''}`} />
+                  <span>{isParsing ? 'Parsing & Creating Lead...' : 'Auto-Generate CRM Lead'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 6: PEAK VACATION & FESTIVAL SEASONS (M2) */}
+      {activeTab === 'seasons' && (
+        <div className="space-y-4">
+          <div className="bg-rose-50/70 border border-rose-200 p-5 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-200 text-rose-900 uppercase tracking-wider">
+                  Sphere OS Module M2: Festival Engine
+                </span>
+                <span className="text-xs font-bold text-rose-800">4-Week Advance Vacation Planning</span>
+              </div>
+              <h2 className="text-lg font-black text-slate-900">
+                Surat Holiday Rush &amp; Festive Campaign Radar
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Sphere OS Rule: Never plan peak seasons in a rush. Open promotions 4–6 weeks before Uttarayan, Diwali, and Long Weekends to lock hotel group rates.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {PEAK_SEASONS.map((season, idx) => (
+              <div key={idx} className={`p-5 rounded-3xl border ${season.color} bg-white shadow-sm space-y-3`}>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="font-black text-slate-900 text-sm">{season.name}</h3>
+                    <div className="text-xs text-slate-500 mt-0.5">{season.dates}</div>
+                  </div>
+                  <span className="px-2.5 py-1 bg-rose-100 text-rose-800 rounded-xl text-xs font-black shrink-0">
+                    {season.daysRemaining} Days
+                  </span>
+                </div>
+
+                <div className="text-xs space-y-1.5 pt-2 border-t border-slate-100">
+                  <div className="text-slate-400 font-bold text-[10px] uppercase tracking-wider">
+                    Recommended Holiday Packages:
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {season.suggestedPackages.map((pkg, i) => (
+                      <span key={i} className="px-2 py-0.5 bg-slate-100 text-slate-700 font-semibold rounded-md text-[10px]">
+                        {pkg}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="pt-2 text-[11px] text-slate-500">
+                    <span className="font-bold text-slate-700">Target Segment:</span> {season.targetAudience}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    showToast(`Campaign brief generated for ${season.name}`);
+                  }}
+                  className="w-full mt-2 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-all text-center"
+                >
+                  Create Client Broadcast List
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* LEAD DETAIL & ACTION DRAWER / MODAL */}
       {selectedLead && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-brand-500 text-white flex items-center justify-center font-black">
-                  {selectedLead.customerName[0]}
+                <div className="w-10 h-10 rounded-2xl bg-brand-500 text-white flex items-center justify-center font-black text-sm">
+                  {selectedLead.customerName ? selectedLead.customerName[0] : 'L'}
                 </div>
                 <div>
                   <h2 className="text-lg font-black text-slate-900 leading-tight">
@@ -602,12 +1599,35 @@ Shall we share the day-wise itinerary brochure PDF?`;
                 </div>
               </div>
 
-              <button
-                onClick={() => setSelectedLead(null)}
-                className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsEditing(!isEditing)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                    isEditing ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>{isEditing ? 'Cancel Edit' : 'Edit Lead'}</span>
+                </button>
+
+                <button
+                  onClick={() => handleDeleteLead(selectedLead.id)}
+                  className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl transition-colors"
+                  title="Delete lead"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSelectedLead(null);
+                    setIsEditing(false);
+                  }}
+                  className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Modal Body */}
@@ -634,44 +1654,172 @@ Shall we share the day-wise itinerary brochure PDF?`;
                 </div>
               </div>
 
-              {/* Travel Specifications */}
-              <div>
-                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">
-                  Customer Travel Specifications
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                  <div>
-                    <span className="text-slate-400 block text-[10px]">Destination</span>
-                    <span className="font-bold text-slate-900 text-xs">{selectedLead.destination}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[10px]">Travel Date</span>
-                    <span className="font-bold text-slate-900 text-xs">{selectedLead.travelDate}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[10px]">Pax Details</span>
-                    <span className="font-bold text-slate-900 text-xs">
-                      {selectedLead.adults} Adults, {selectedLead.children} Kids
+              {/* Editable or View Customer Specifications */}
+              {isEditing ? (
+                <div className="space-y-4 bg-amber-50/40 p-4 rounded-2xl border border-amber-200">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                      Edit Customer &amp; Trip Specifications
+                    </h3>
+                    <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">
+                      Editing Mode
                     </span>
                   </div>
-                  <div>
-                    <span className="text-slate-400 block text-[10px]">Food Preference</span>
-                    <span className="font-bold text-emerald-700 text-xs">
-                      {selectedLead.dietaryPreference || 'Jain Friendly'}
-                    </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Customer Full Name *</label>
+                      <input
+                        type="text"
+                        value={editedLead.customerName || ''}
+                        onChange={(e) => setEditedLead({ ...editedLead, customerName: e.target.value })}
+                        className="w-full p-2 bg-white border border-slate-300 rounded-xl font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Phone / WhatsApp *</label>
+                      <input
+                        type="tel"
+                        value={editedLead.phone || ''}
+                        onChange={(e) => setEditedLead({ ...editedLead, phone: e.target.value })}
+                        className="w-full p-2 bg-white border border-slate-300 rounded-xl font-semibold"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-slate-400 block text-[10px]">Hotel Tier</span>
-                    <span className="font-bold text-slate-900 text-xs">{selectedLead.hotelCategory}</span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Email Address</label>
+                      <input
+                        type="email"
+                        value={editedLead.email || ''}
+                        onChange={(e) => setEditedLead({ ...editedLead, email: e.target.value })}
+                        className="w-full p-2 bg-white border border-slate-300 rounded-xl font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Destination</label>
+                      <input
+                        type="text"
+                        value={editedLead.destination || ''}
+                        onChange={(e) => setEditedLead({ ...editedLead, destination: e.target.value })}
+                        className="w-full p-2 bg-white border border-slate-300 rounded-xl font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Travel Date</label>
+                      <input
+                        type="date"
+                        value={editedLead.travelDate || ''}
+                        onChange={(e) => setEditedLead({ ...editedLead, travelDate: e.target.value })}
+                        className="w-full p-2 bg-white border border-slate-300 rounded-xl font-semibold"
+                      />
+                    </div>
                   </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Adults</label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={editedLead.adults ?? 2}
+                        onChange={(e) => setEditedLead({ ...editedLead, adults: Number(e.target.value) })}
+                        className="w-full p-2 bg-white border border-slate-300 rounded-xl font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Children</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={editedLead.children ?? 0}
+                        onChange={(e) => setEditedLead({ ...editedLead, children: Number(e.target.value) })}
+                        className="w-full p-2 bg-white border border-slate-300 rounded-xl font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Food Preference</label>
+                      <select
+                        value={editedLead.dietaryPreference || 'Jain Friendly'}
+                        onChange={(e) => setEditedLead({ ...editedLead, dietaryPreference: e.target.value as DietaryPreference })}
+                        className="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold text-emerald-700"
+                      >
+                        <option value="Jain Friendly">Jain Friendly</option>
+                        <option value="Pure Vegetarian">Pure Vegetarian</option>
+                        <option value="Regular / Any">Regular / Any</option>
+                      </select>
+                    </div>
+                  </div>
+
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Flight Support</span>
-                    <span className="font-bold text-slate-900 text-xs">
-                      {selectedLead.flightAssistance ? `Required (${selectedLead.departureCity || 'Surat'})` : 'Self Arranged'}
-                    </span>
+                    <label className="text-[10px] font-bold text-slate-600 block mb-1">Customer Notes / Requirements</label>
+                    <textarea
+                      rows={2}
+                      value={editedLead.notes || ''}
+                      onChange={(e) => setEditedLead({ ...editedLead, notes: e.target.value })}
+                      className="w-full p-2 bg-white border border-slate-300 rounded-xl font-medium"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditing(false)}
+                      className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveLeadEdits}
+                      className="px-4 py-1.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-md shadow-brand-500/20"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>Save Changes</span>
+                    </button>
                   </div>
                 </div>
-              </div>
+              ) : (
+                /* Read-Only Travel Specifications */
+                <div>
+                  <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">
+                    Customer Travel Specifications
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Destination</span>
+                      <span className="font-bold text-slate-900 text-xs">{selectedLead.destination}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Travel Date</span>
+                      <span className="font-bold text-slate-900 text-xs">{selectedLead.travelDate}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Pax Details</span>
+                      <span className="font-bold text-slate-900 text-xs">
+                        {selectedLead.adults} Adults, {selectedLead.children} Kids
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Food Preference</span>
+                      <span className="font-bold text-emerald-700 text-xs">
+                        {selectedLead.dietaryPreference || 'Jain Friendly'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Hotel Tier</span>
+                      <span className="font-bold text-slate-900 text-xs">{selectedLead.hotelCategory}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Flight Support</span>
+                      <span className="font-bold text-slate-900 text-xs">
+                        {selectedLead.flightAssistance ? `Required (${selectedLead.departureCity || 'Surat'})` : 'Self Arranged'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Staff Assignment Roster */}
               <div>
@@ -695,7 +1843,7 @@ Shall we share the day-wise itinerary brochure PDF?`;
               {/* Deal Financials & Payment Tracking */}
               <div>
                 <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider mb-3">
-                  Financials & Advance Payment
+                  Financials &amp; Advance Payment
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
@@ -751,7 +1899,7 @@ Shall we share the day-wise itinerary brochure PDF?`;
               {/* Special Requests & Notes */}
               <div>
                 <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider mb-2">
-                  Customer Notes & Special Requests
+                  Customer Notes &amp; Special Requests
                 </h3>
                 <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-xl text-slate-700 text-xs italic">
                   "{selectedLead.specialRequests || selectedLead.notes || 'No specific requests noted.'}"
@@ -761,16 +1909,27 @@ Shall we share the day-wise itinerary brochure PDF?`;
 
             {/* Modal Footer / Direct Action Buttons */}
             <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
-              <a
-                href={`tel:${selectedLead.phone}`}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors"
-              >
-                <Phone className="w-3.5 h-3.5" />
-                <span>Call Client</span>
-              </a>
+              <div className="flex items-center gap-2">
+                <a
+                  href={`tel:${selectedLead.phone}`}
+                  className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>Call {selectedLead.phone || 'Client'}</span>
+                </a>
+
+                <button
+                  onClick={() => window.print()}
+                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors"
+                  title="Print quotation or client voucher summary"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Print Slip</span>
+                </button>
+              </div>
 
               <a
-                href={`https://wa.me/${selectedLead.phone.replace(/[^0-9]/g, '')}?text=${generateWhatsAppMessage(selectedLead)}`}
+                href={`https://wa.me/${formatWhatsAppNumber(selectedLead.phone)}?text=${generateWhatsAppMessage(selectedLead)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all"
@@ -807,7 +1966,7 @@ Shall we share the day-wise itinerary brochure PDF?`;
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Dhaval Kothari"
+                    placeholder="e.g. Ramesh Patel"
                     value={newLead.customerName}
                     onChange={(e) => setNewLead({ ...newLead, customerName: e.target.value })}
                     className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold"
@@ -937,6 +2096,142 @@ Shall we share the day-wise itinerary brochure PDF?`;
                   className="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl font-bold shadow-lg shadow-brand-500/20"
                 >
                   Add Lead to CRM
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* LOG NEW SUPPLIER / VENDOR CONTRACT MODAL */}
+      {showVendorModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-emerald-50">
+              <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-emerald-600" />
+                Log Supplier Contract / DMC Booking
+              </h2>
+              <button
+                onClick={() => setShowVendorModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateVendor} className="p-6 overflow-y-auto space-y-4 flex-1 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block mb-1">Vendor / DMC Partner *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Arabian Nights DMC"
+                    value={newVendor.vendorName}
+                    onChange={(e) => setNewVendor({ ...newVendor, vendorName: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block mb-1">Destination *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Dubai, Bali, Kashmir"
+                    value={newVendor.destination}
+                    onChange={(e) => setNewVendor({ ...newVendor, destination: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block mb-1">Service Type</label>
+                  <select
+                    value={newVendor.serviceType}
+                    onChange={(e) => setNewVendor({ ...newVendor, serviceType: e.target.value as any })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold"
+                  >
+                    <option value="DMC Package">DMC Package</option>
+                    <option value="Hotel Contract">Hotel Contract</option>
+                    <option value="Airlines / PNR">Airlines / PNR</option>
+                    <option value="Visa Processing">Visa Processing</option>
+                    <option value="Chauffeur / Cab Fleet">Chauffeur / Cab Fleet</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block mb-1">Client Name *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Ketan Vashi"
+                    value={newVendor.clientName}
+                    onChange={(e) => setNewVendor({ ...newVendor, clientName: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block mb-1">Agreed Cost (₹) *</label>
+                  <input
+                    type="number"
+                    required
+                    value={newVendor.agreedCost}
+                    onChange={(e) => setNewVendor({ ...newVendor, agreedCost: Number(e.target.value) })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block mb-1">Advance Paid to Supplier (₹)</label>
+                  <input
+                    type="number"
+                    value={newVendor.advancePaid}
+                    onChange={(e) => setNewVendor({ ...newVendor, advancePaid: Number(e.target.value) })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block mb-1">Voucher Status</label>
+                  <select
+                    value={newVendor.voucherStatus}
+                    onChange={(e) => setNewVendor({ ...newVendor, voucherStatus: e.target.value as any })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold"
+                  >
+                    <option value="Pending Invoice">Pending Invoice</option>
+                    <option value="Issued">Issued</option>
+                    <option value="Confirmed">Confirmed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-600 block mb-1">Balance Due Date</label>
+                  <input
+                    type="date"
+                    value={newVendor.dueDate}
+                    onChange={(e) => setNewVendor({ ...newVendor, dueDate: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowVendorModal(false)}
+                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-lg shadow-emerald-600/20"
+                >
+                  Save Supplier Deal
                 </button>
               </div>
             </form>

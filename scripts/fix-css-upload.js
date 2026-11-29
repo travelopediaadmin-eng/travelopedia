@@ -65,11 +65,26 @@ async function fixCssUpload() {
     }
 
     console.log('\n=== CSS AND ASSETS DIRECTLY UPLOADED INTO CORRECT PATHS! ===');
+    return true;
   } catch (err) {
-    console.error('Error:', err);
+    console.error('Error:', err.message);
+    return false;
   } finally {
     client.close();
   }
 }
 
-fixCssUpload();
+async function runWithRetry() {
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    console.log(`\n--- Attempt ${attempt}/10 ---`);
+    const success = await fixCssUpload();
+    if (success) {
+      console.log('Finished uploading CSS successfully!');
+      process.exit(0);
+    }
+    console.log('Waiting 6 seconds before retrying...');
+    await new Promise(r => setTimeout(r, 6000));
+  }
+}
+
+runWithRetry();
