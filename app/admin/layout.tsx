@@ -46,21 +46,15 @@ export default function AdminLayout({
       if (localAuth) {
         try {
           const user = JSON.parse(localAuth);
-          setAdminUser(user);
-          return;
+          if (user && user.email) {
+            setAdminUser(user);
+            return;
+          }
         } catch (e) {}
       }
 
-      // Safe static fallback so admin pages NEVER refresh or loop
-      const defaultAdmin = {
-        email: 'admin@thetravelopedia.com',
-        name: 'The TraveloPedia Admin',
-        role: 'superadmin'
-      };
-      setAdminUser(defaultAdmin);
-      try {
-        localStorage.setItem('travelopedia_admin_auth', JSON.stringify(defaultAdmin));
-      } catch (e) {}
+      // Not authenticated -> redirect to login page
+      window.location.href = '/admin/login/';
     }
   }, [isLoginPage]);
 

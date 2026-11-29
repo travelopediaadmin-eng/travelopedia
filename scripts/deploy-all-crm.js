@@ -61,9 +61,9 @@ async function deployAll() {
     await client.ensureDir('/admin');
     await client.uploadFromDir(path.join(deployDir, 'admin'));
 
-    // 4. Upload portal, contact, custom-tour, etc.
+    // 4. Upload portal, contact, custom-tour, account, etc.
     console.log('\n--- 4. Uploading public form pages ---');
-    const pages = ['portal', 'contact', 'custom-tour', 'about', 'terms', 'privacy-policy', 'cancellation-policy'];
+    const pages = ['portal', 'contact', 'custom-tour', 'about', 'terms', 'privacy-policy', 'cancellation-policy', 'account'];
     for (const p of pages) {
       await client.cd('/');
       if (fs.existsSync(path.join(deployDir, `${p}.html`))) {

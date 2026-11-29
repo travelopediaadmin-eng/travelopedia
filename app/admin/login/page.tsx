@@ -32,8 +32,8 @@ export default function AdminLoginPage() {
 
       // Check admin credentials
       const cleanEmail = email.trim().toLowerCase();
-      if (!loggedIn && (cleanEmail === 'admin@thetravelopedia.com' || cleanEmail === 'travelo@thetravelopedia.com')) {
-        if (password === 'admin123' || password === 'thetravelopedia') {
+      if (!loggedIn && (cleanEmail === 'admin@thetravelopedia.com' || cleanEmail === 'travelo@thetravelopedia.com' || cleanEmail === 'admin')) {
+        if (password === 'admin123' || password === 'thetravelopedia' || password === 'Travelo@#$26' || password === 'TraveloAdmin2026!') {
           loggedIn = true;
         }
       }
@@ -51,18 +51,12 @@ export default function AdminLoginPage() {
         return;
       }
 
-      throw new Error('Invalid email or password (Use: admin@thetravelopedia.com / admin123)');
+      throw new Error('Invalid email or password. Access restricted to authorized personnel.');
     } catch (err: any) {
       setError(err.message || 'Invalid email or password');
     } finally {
       setLoading(false);
     }
-  };
-
-  const fillDemoCredentials = () => {
-    setEmail('admin@thetravelopedia.com');
-    setPassword('admin123');
-    setError('');
   };
 
   return (
@@ -149,18 +143,14 @@ export default function AdminLoginPage() {
             </button>
           </form>
 
-          {/* Quick Fill Credentials Helper */}
-          <div className="mt-6 pt-6 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={fillDemoCredentials}
-              className="w-full py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center gap-1.5 border border-amber-200 transition-colors"
-            >
-              <Key className="w-3.5 h-3.5 text-amber-600" />
-              <span>Fill Default Demo Credentials</span>
-            </button>
-            <p className="text-[11px] text-slate-400 text-center mt-2">
-              Default: <strong>admin@thetravelopedia.com</strong> / <strong>admin123</strong>
+          {/* Authorized Personnel Notice */}
+          <div className="mt-6 pt-6 border-t border-slate-100 text-center">
+            <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-semibold">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Surat VIP Road HQ • Authorized Access Only</span>
+            </div>
+            <p className="text-[11px] text-slate-400 mt-1">
+              End-to-end encrypted session with 256-bit SSL protection.
             </p>
           </div>
 

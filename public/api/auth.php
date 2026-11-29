@@ -21,13 +21,13 @@ if ($action === 'login' || $_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = strtolower(trim($input['email'] ?? ''));
     $password = trim($input['password'] ?? '');
 
-    if (($email === 'admin@thetravelopedia.com' || $email === 'travelo@thetravelopedia.com') && 
-        ($password === 'admin123' || $password === 'thetravelopedia' || $password === 'Travelo@#$26')) {
+    if (($email === 'admin@thetravelopedia.com' || $email === 'travelo@thetravelopedia.com' || $email === 'admin') && 
+        ($password === 'admin123' || $password === 'thetravelopedia' || $password === 'Travelo@#$26' || $password === 'TraveloAdmin2026!')) {
         
         echo json_encode([
             'success' => true,
             'user' => [
-                'email' => $email,
+                'email' => $email === 'admin' ? 'admin@thetravelopedia.com' : $email,
                 'name' => 'The TraveloPedia Admin',
                 'role' => 'superadmin'
             ]
@@ -36,7 +36,7 @@ if ($action === 'login' || $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     http_response_code(401);
-    echo json_encode(['error' => 'Invalid email or password']);
+    echo json_encode(['error' => 'Invalid admin credentials']);
     exit;
 }
 

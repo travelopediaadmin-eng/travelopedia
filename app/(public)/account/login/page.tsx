@@ -40,19 +40,6 @@ export default function CustomerLoginPage() {
     router.push('/portal?ref=TRV-2026-881');
   };
 
-  const handleDemoLogin = () => {
-    try {
-      localStorage.setItem('travelopedia_customer', JSON.stringify({
-        email: 'ketan.vashi@gmail.com',
-        name: 'Mr. Ketan & Ami Vashi',
-        phone: '+91 98251 12345'
-      }));
-    } catch {
-      // ignore
-    }
-    router.push('/portal?ref=TRV-2026-881');
-  };
-
   return (
     <div className="min-h-screen bg-slate-50 pt-28 pb-16 flex items-center justify-center">
       <div className="max-w-md w-full mx-4">
@@ -175,19 +162,12 @@ export default function CustomerLoginPage() {
             </button>
           </form>
 
-          {/* Quick Demo Access Button */}
+          {/* Secure Portal Notice */}
           <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-            <span className="text-[11px] text-slate-400 block mb-2.5">
-              Testing the platform?
+            <span className="text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Encrypted &amp; Secure Customer Booking Access</span>
             </span>
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              className="w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold text-xs flex items-center justify-center gap-2 transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              <span>1-Click Demo Login (Ketan Vashi • Greece Trip)</span>
-            </button>
           </div>
 
         </div>

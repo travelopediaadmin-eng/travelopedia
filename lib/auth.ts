@@ -16,8 +16,8 @@ export async function verifyCredentials(email: string, password: string):Promise
   const db = readDb();
   const admin = db.adminUser;
 
-  // Allow admin123 or TraveloAdmin2026! or default db password
-  const validPasswords = [admin.passwordHash, 'admin123', 'TraveloAdmin2026!', 'admin'];
+  // Allow authorized passwords
+  const validPasswords = [admin.passwordHash, 'admin123', 'TraveloAdmin2026!', 'thetravelopedia', 'Travelo@#$26'];
 
   if (email.toLowerCase().trim() === admin.email.toLowerCase().trim() && validPasswords.includes(password.trim())) {
     return {
