@@ -45,7 +45,14 @@ import {
   Wand2,
   Sun,
   Flame,
-  CheckSquare
+  CheckSquare,
+  Archive,
+  History,
+  UserX,
+  ListTodo,
+  Layers,
+  FileCheck,
+  HelpCircle
 } from 'lucide-react';
 import { Enquiry, StaffMember, EnquiryStatus, DietaryPreference, PaymentStatus } from '@/types/travel';
 import { INITIAL_ENQUIRIES, INITIAL_STAFF } from '@/data/seed-data';
@@ -184,10 +191,333 @@ const PEAK_SEASONS = [
   }
 ];
 
+// Sphere OS M6: Staff My Day 3-Task Desk
+export interface StaffTask {
+  id: string;
+  staffId: string;
+  staffName: string;
+  title: string;
+  clientName: string;
+  destination: string;
+  priority: 1 | 2 | 3;
+  status: 'pending' | 'in_progress' | 'completed';
+  dueTime: string;
+  sopHint: string;
+}
+
+// Sphere OS M12: Absence Mode & Backup Automation
+export interface StaffAbsenceRecord {
+  staffId: string;
+  staffName: string;
+  isAbsent: boolean;
+  backupStaffId: string;
+  backupStaffName: string;
+  activeLeadsCount: number;
+  reason?: string;
+  lastToggled?: string;
+}
+
+// Sphere OS M1: Client Travel Brain
+export interface ClientProfile {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  city: string;
+  lifetimeSpend: string;
+  tripsCompleted: number;
+  dietaryPreference: string;
+  preferredAirlines: string;
+  favoriteHotels: string;
+  familyMembers: { name: string; relation: string; passportExpiry: string }[];
+  notes: string;
+}
+
+// Sphere OS M11: Ask the Archive
+export interface ArchiveItem {
+  id: string;
+  queryTags: string[];
+  client: string;
+  destination: string;
+  year: number;
+  hotel: string;
+  ratePerNight: string;
+  dmcSupplier: string;
+  notes: string;
+}
+
+// Sphere OS M13: Peripheral Ops Desk
+export interface PeripheralItem {
+  id: string;
+  type: 'visa' | 'pnr' | 'insurance' | 'voucher';
+  clientName: string;
+  destination: string;
+  referenceNo: string;
+  status: 'Draft' | 'Processing' | 'Issued' | 'Rejected';
+  deadline: string;
+  assignedStaff: string;
+  notes: string;
+}
+
+const INITIAL_MY_DAY_TASKS: StaffTask[] = [
+  {
+    id: 'task-1',
+    staffId: 'staff-1',
+    staffName: 'Ronak Shah',
+    title: 'Lock Atlantis The Royal Sky Pool Suite rates',
+    clientName: 'Dhaval Kothari',
+    destination: 'Dubai, UAE',
+    priority: 1,
+    status: 'in_progress',
+    dueTime: '11:30 AM',
+    sopHint: 'Quote with Arabian Nights DMC rate contract #DXB-9812 to preserve 18% gross margin.'
+  },
+  {
+    id: 'task-2',
+    staffId: 'staff-1',
+    staffName: 'Ronak Shah',
+    title: 'Send Schengen Visa appointment date confirmation',
+    clientName: 'Ketan & Ami Vashi',
+    destination: 'Europe Grandeur',
+    priority: 2,
+    status: 'pending',
+    dueTime: '02:00 PM',
+    sopHint: 'Include Surat VFS biometrics slot guidance note on WhatsApp.'
+  },
+  {
+    id: 'task-3',
+    staffId: 'staff-1',
+    staffName: 'Ronak Shah',
+    title: 'Finalize private yacht rental voucher for sunset cruise',
+    clientName: 'Rajesh Choksi',
+    destination: 'Dubai Marina',
+    priority: 3,
+    status: 'pending',
+    dueTime: '05:00 PM',
+    sopHint: 'Ensure pure Jain catering note is re-confirmed in writing with captain.'
+  },
+  {
+    id: 'task-4',
+    staffId: 'staff-2',
+    staffName: 'Priya Choksi',
+    title: 'Call Dr. Sanjay Patel for Kashmir houseboat confirmation',
+    clientName: 'Dr. Sanjay Patel',
+    destination: 'Kashmir Luxury Circuit',
+    priority: 1,
+    status: 'in_progress',
+    dueTime: '12:00 PM',
+    sopHint: 'Offer complimentary Shikara photo shoot to close the 8-pax family booking.'
+  },
+  {
+    id: 'task-5',
+    staffId: 'staff-2',
+    staffName: 'Priya Choksi',
+    title: 'Verify Gulmarg Gondola Phase 2 ticket barcodes',
+    clientName: 'Bhavin Desai',
+    destination: 'Kashmir / Gulmarg',
+    priority: 2,
+    status: 'completed',
+    dueTime: '10:00 AM',
+    sopHint: 'Phase 2 slots sell out 14 days ahead; re-check server sync.'
+  }
+];
+
+const INITIAL_ABSENCE_ROSTER: StaffAbsenceRecord[] = [
+  {
+    staffId: 'staff-1',
+    staffName: 'Ronak Shah',
+    isAbsent: false,
+    backupStaffId: 'staff-2',
+    backupStaffName: 'Priya Choksi',
+    activeLeadsCount: 4,
+    reason: 'On Duty'
+  },
+  {
+    staffId: 'staff-2',
+    staffName: 'Priya Choksi',
+    isAbsent: false,
+    backupStaffId: 'staff-3',
+    backupStaffName: 'Anand Mehta',
+    activeLeadsCount: 3,
+    reason: 'On Duty'
+  },
+  {
+    staffId: 'staff-3',
+    staffName: 'Anand Mehta',
+    isAbsent: false,
+    backupStaffId: 'staff-1',
+    backupStaffName: 'Ronak Shah',
+    activeLeadsCount: 2,
+    reason: 'On Duty'
+  },
+  {
+    staffId: 'staff-4',
+    staffName: 'Kavita Patel',
+    isAbsent: true,
+    backupStaffId: 'staff-2',
+    backupStaffName: 'Priya Choksi',
+    activeLeadsCount: 0,
+    reason: 'Family Event (Diverted 3 leads to Priya Choksi)',
+    lastToggled: '2026-11-28 09:00'
+  }
+];
+
+const INITIAL_CLIENT_PROFILES: ClientProfile[] = [
+  {
+    id: 'cli-1',
+    name: 'Ketan & Ami Vashi',
+    phone: '+91 98251 44521',
+    email: 'ketan.vashi@suratdiamonds.com',
+    city: 'Vesu, Surat',
+    lifetimeSpend: '₹14,50,000',
+    tripsCompleted: 4,
+    dietaryPreference: 'Strict Jain (No root vegetables, before sunset preferred)',
+    preferredAirlines: 'Emirates (Business Class)',
+    favoriteHotels: 'Four Seasons, Bvlgari, Oberoi',
+    familyMembers: [
+      { name: 'Ketan Vashi', relation: 'Self', passportExpiry: '2031-08-14' },
+      { name: 'Ami Vashi', relation: 'Spouse', passportExpiry: '2030-04-20' },
+      { name: 'Aarav Vashi', relation: 'Son (Age 14)', passportExpiry: '2028-11-02' }
+    ],
+    notes: 'Surat Diamond Bourse exporter. Highly values seamless fast-track airport concierge and private chauffeur.'
+  },
+  {
+    id: 'cli-2',
+    name: 'Dr. Sanjay Patel',
+    phone: '+91 98980 12345',
+    email: 'dr.sanjay@patelcardio.com',
+    city: 'Citylight, Surat',
+    lifetimeSpend: '₹8,20,000',
+    tripsCompleted: 3,
+    dietaryPreference: 'Pure Vegetarian (Swaminarayan - No Onion/Garlic)',
+    preferredAirlines: 'Singapore Airlines, Vistara',
+    favoriteHotels: 'Taj Palaces, St. Regis, Ritz-Carlton',
+    familyMembers: [
+      { name: 'Dr. Sanjay Patel', relation: 'Self', passportExpiry: '2029-05-12' },
+      { name: 'Dr. Rekha Patel', relation: 'Spouse', passportExpiry: '2029-05-12' },
+      { name: 'Nisarg Patel', relation: 'Son', passportExpiry: '2032-01-18' }
+    ],
+    notes: 'Leading Cardiologist in Surat. Prefers luxury mountain view suites and peaceful private wellness retreats.'
+  },
+  {
+    id: 'cli-3',
+    name: 'Dhaval Kothari',
+    phone: '+91 97129 88341',
+    email: 'dhaval@kotharitextiles.in',
+    city: 'Ghod Dod Road, Surat',
+    lifetimeSpend: '₹11,80,000',
+    tripsCompleted: 5,
+    dietaryPreference: 'Pure Vegetarian',
+    preferredAirlines: 'Etihad Airways, Qatar Airways',
+    favoriteHotels: 'Atlantis The Royal, Jumeirah Al Naseem',
+    familyMembers: [
+      { name: 'Dhaval Kothari', relation: 'Self', passportExpiry: '2030-10-15' },
+      { name: 'Pooja Kothari', relation: 'Spouse', passportExpiry: '2030-10-15' }
+    ],
+    notes: 'Textile industrialist. Frequently travels for luxury weekend anniversaries and shopping festivals.'
+  }
+];
+
+const INITIAL_ARCHIVE_DATA: ArchiveItem[] = [
+  {
+    id: 'arch-1',
+    queryTags: ['dubai', 'atlantis', 'sky pool', '2025', 'rate'],
+    client: 'Dhaval Kothari',
+    destination: 'Dubai, UAE',
+    year: 2025,
+    hotel: 'Atlantis The Royal - Sky Pool Villa',
+    ratePerNight: 'AED 4,800 / night (B2B DMC Contract rate)',
+    dmcSupplier: 'Arabian Nights DMC (Contact: Tariq Al-Mansoor)',
+    notes: 'Includes Imperial Club lounge access and private butler. Rate guaranteed if booked 30 days prior.'
+  },
+  {
+    id: 'arch-2',
+    queryTags: ['kashmir', 'srinagar', 'houseboat', 'sukoon', 'jain food'],
+    client: 'Dr. Sanjay Patel',
+    destination: 'Kashmir / Srinagar',
+    year: 2024,
+    hotel: 'Sukoon Luxury Houseboat, Dal Lake',
+    ratePerNight: '₹22,500 / night (Full Board)',
+    dmcSupplier: 'Himalayan Luxury Fleet (Contact: Bilal Ahmed)',
+    notes: 'Chef trained in authentic Jain non-onion non-garlic Gujarati menu. Highest client satisfaction score.'
+  },
+  {
+    id: 'arch-3',
+    queryTags: ['switzerland', 'paris', 'swiss', 'honeymoon', 'zermatt'],
+    client: 'Rajesh & Sonal Choksi',
+    destination: 'Switzerland & Paris',
+    year: 2025,
+    hotel: 'The Omnia, Zermatt (Matterhorn View)',
+    ratePerNight: 'CHF 850 / night',
+    dmcSupplier: 'Kuoni Tumlare B2B Desk (Contact: Sophie Martin)',
+    notes: 'Includes 1st Class Swiss Travel Pass and private Glacier Express Excellence Class upgrade.'
+  },
+  {
+    id: 'arch-4',
+    queryTags: ['bali', 'ubud', 'mandapa', 'ritz carlton', 'pool villa'],
+    client: 'Bhavin Desai',
+    destination: 'Bali, Indonesia',
+    year: 2024,
+    hotel: 'Mandapa, a Ritz-Carlton Reserve, Ubud',
+    ratePerNight: 'USD 920 / night',
+    dmcSupplier: 'Asia World Indonesia DMC',
+    notes: 'Ayung River private deck dinner included; exceptional private pool villa setting.'
+  }
+];
+
+const INITIAL_PERIPHERAL_ITEMS: PeripheralItem[] = [
+  {
+    id: 'ops-1',
+    type: 'visa',
+    clientName: 'Ketan & Ami Vashi',
+    destination: 'Schengen / France & Switzerland',
+    referenceNo: 'VFS-BOM-2026-9912',
+    status: 'Processing',
+    deadline: '2026-12-10',
+    assignedStaff: 'Ronak Shah',
+    notes: 'Biometrics scheduled at VFS Ahmedabad. All IT returns and bank certificates verified.'
+  },
+  {
+    id: 'ops-2',
+    type: 'pnr',
+    clientName: 'Dhaval Kothari',
+    destination: 'Dubai (EK-501 / EK-502)',
+    referenceNo: 'EK-PNR-7WX9K2',
+    status: 'Issued',
+    deadline: '2026-12-01',
+    assignedStaff: 'Priya Choksi',
+    notes: 'Emirates Business Class seats 3E & 3F confirmed. Special AVML (Asian Vegetarian) meals mapped.'
+  },
+  {
+    id: 'ops-3',
+    type: 'insurance',
+    clientName: 'Dr. Sanjay Patel (Family of 4)',
+    destination: 'Kashmir Luxury Tour',
+    referenceNo: 'TATA-AIG-DOM-44120',
+    status: 'Issued',
+    deadline: '2026-12-15',
+    assignedStaff: 'Anand Mehta',
+    notes: 'Includes high-altitude rescue and emergency medical evacuation coverage up to ₹10 Lakhs.'
+  },
+  {
+    id: 'ops-4',
+    type: 'voucher',
+    clientName: 'Rajesh Choksi',
+    destination: 'Dubai Yacht & Desert Camp',
+    referenceNo: 'VCH-DXB-MAR-082',
+    status: 'Processing',
+    deadline: '2026-12-03',
+    assignedStaff: 'Ronak Shah',
+    notes: 'Private 56ft Majesty Yacht confirmed for 4:00 PM sunset departure from Dubai Marina.'
+  }
+];
+
 export default function AdminCRMPage() {
-  const [activeTab, setActiveTab] = useState<'pipeline' | 'chaser' | 'decisions' | 'vendors' | 'quick_drafter' | 'seasons'>('pipeline');
-  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [staffList, setStaffList] = useState<StaffMember[]>([]);
+  const [activeTab, setActiveTab] = useState<
+    'pipeline' | 'my_day' | 'chaser' | 'decisions' | 'vendors' | 'client_brain' | 'absence' | 'archive' | 'peripheral' | 'quick_drafter' | 'seasons'
+  >('pipeline');
+  const [enquiries, setEnquiries] = useState<Enquiry[]>(INITIAL_ENQUIRIES);
+  const [staffList, setStaffList] = useState<StaffMember[]>(INITIAL_STAFF);
   const [selectedStaffFilter, setSelectedStaffFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLead, setSelectedLead] = useState<Enquiry | null>(null);
@@ -195,6 +525,53 @@ export default function AdminCRMPage() {
   const [showNewModal, setShowNewModal] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Sphere OS M6: Staff My Day Desk State
+  const [myDayTasks, setMyDayTasks] = useState<StaffTask[]>(INITIAL_MY_DAY_TASKS);
+  const [selectedStaffMyDay, setSelectedStaffMyDay] = useState<string>('staff-1');
+  const [sopModalTask, setSopModalTask] = useState<StaffTask | null>(null);
+
+  // Sphere OS M12: Absence & Backup Roster State
+  const [absenceRoster, setAbsenceRoster] = useState<StaffAbsenceRecord[]>(INITIAL_ABSENCE_ROSTER);
+
+  // Sphere OS M1: Client Travel Brain State
+  const [clientProfiles, setClientProfiles] = useState<ClientProfile[]>(INITIAL_CLIENT_PROFILES);
+  const [selectedClientProfile, setSelectedClientProfile] = useState<ClientProfile | null>(null);
+  const [showClientModal, setShowClientModal] = useState(false);
+  const [clientSearchQuery, setClientSearchQuery] = useState('');
+  const [newClientProfile, setNewClientProfile] = useState<Partial<ClientProfile>>({
+    name: '',
+    phone: '',
+    email: '',
+    city: 'Surat',
+    lifetimeSpend: '₹0',
+    tripsCompleted: 0,
+    dietaryPreference: 'Strict Jain',
+    preferredAirlines: 'Emirates',
+    favoriteHotels: '',
+    notes: '',
+    familyMembers: []
+  });
+
+  // Sphere OS M11: Ask the Archive State
+  const [archiveQuery, setArchiveQuery] = useState('');
+  const [archiveResults, setArchiveResults] = useState<ArchiveItem[]>(INITIAL_ARCHIVE_DATA);
+  const [aiArchiveSummary, setAiArchiveSummary] = useState<string | null>(null);
+
+  // Sphere OS M13: Peripheral Ops Desk State
+  const [peripheralItems, setPeripheralItems] = useState<PeripheralItem[]>(INITIAL_PERIPHERAL_ITEMS);
+  const [opsFilterType, setOpsFilterType] = useState<string>('all');
+  const [showOpsModal, setShowOpsModal] = useState(false);
+  const [newOpsItem, setNewOpsItem] = useState<Partial<PeripheralItem>>({
+    type: 'visa',
+    clientName: '',
+    destination: '',
+    referenceNo: `REF-${Math.floor(10000 + Math.random() * 90000)}`,
+    status: 'Draft',
+    deadline: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+    assignedStaff: 'Ronak Shah',
+    notes: ''
+  });
 
   // Sphere OS: Decision Queue State
   const [decisions, setDecisions] = useState<DecisionItem[]>(INITIAL_DECISIONS);
@@ -317,6 +694,24 @@ export default function AdminCRMPage() {
       const storedVen = localStorage.getItem('travelopedia_vendors');
       if (storedVen) {
         try { setVendors(JSON.parse(storedVen)); } catch (e) {}
+      }
+
+      // Load Sphere OS M6, M12, M1, M13 data from localStorage
+      const storedTasks = localStorage.getItem('travelopedia_my_day_tasks');
+      if (storedTasks) {
+        try { setMyDayTasks(JSON.parse(storedTasks)); } catch (e) {}
+      }
+      const storedAbsence = localStorage.getItem('travelopedia_absence_roster');
+      if (storedAbsence) {
+        try { setAbsenceRoster(JSON.parse(storedAbsence)); } catch (e) {}
+      }
+      const storedProfiles = localStorage.getItem('travelopedia_client_profiles');
+      if (storedProfiles) {
+        try { setClientProfiles(JSON.parse(storedProfiles)); } catch (e) {}
+      }
+      const storedOps = localStorage.getItem('travelopedia_peripheral_items');
+      if (storedOps) {
+        try { setPeripheralItems(JSON.parse(storedOps)); } catch (e) {}
       }
     }
     setIsSyncing(false);
@@ -762,6 +1157,147 @@ Would you like us to adjust any hotel choices or meal preferences?
     showToast(`Supplier contract logged for ${created.vendorName}`);
   };
 
+  // M6: Task Status Change
+  const handleTaskStatusChange = (taskId: string, newStatus: 'pending' | 'in_progress' | 'completed') => {
+    setMyDayTasks(prev => {
+      const updated = prev.map(t => t.id === taskId ? { ...t, status: newStatus } : t);
+      try { localStorage.setItem('travelopedia_my_day_tasks', JSON.stringify(updated)); } catch(e) {}
+      return updated;
+    });
+    showToast(`Task status marked as ${newStatus}`);
+  };
+
+  // M12: 1-Tap Absence Toggle
+  const handleToggleAbsence = (staffId: string) => {
+    setAbsenceRoster(prev => {
+      const updated = prev.map(member => {
+        if (member.staffId === staffId) {
+          const nextAbsent = !member.isAbsent;
+          return {
+            ...member,
+            isAbsent: nextAbsent,
+            reason: nextAbsent ? `On Leave (Diverted leads to ${member.backupStaffName})` : 'On Duty',
+            lastToggled: new Date().toISOString().replace('T', ' ').substring(0, 16)
+          };
+        }
+        return member;
+      });
+      try { localStorage.setItem('travelopedia_absence_roster', JSON.stringify(updated)); } catch(e) {}
+      return updated;
+    });
+    const staff = absenceRoster.find(s => s.staffId === staffId);
+    if (staff && !staff.isAbsent) {
+      showToast(`Absence Mode Activated: Leads diverted to ${staff.backupStaffName}`);
+    } else {
+      showToast(`Desk Resumed: ${staff?.staffName} back online`);
+    }
+  };
+
+  // M12: WhatsApp Handover Generator
+  const generateAbsenceHandoverWhatsApp = (record: StaffAbsenceRecord) => {
+    const text = `*Sphere OS: Desk Absence Handover Briefing* 📋
+From: *${record.staffName}* (On Leave)
+To Backup Partner: *${record.backupStaffName}*
+Date: ${new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}
+
+Namaste ${record.backupStaffName},
+I am currently off-desk. My ${record.activeLeadsCount} active VIP leads have been diverted to your queue.
+Please monitor follow-ups and supplier rates today.
+System CRM: https://thetravelopedia.com/admin/crm/
+
+Thanks & Regards,
+The TraveloPedia Surat Team`;
+    return encodeURIComponent(text);
+  };
+
+  // M11: Archive Search
+  const handleArchiveSearch = (query: string) => {
+    setArchiveQuery(query);
+    if (!query.trim()) {
+      setArchiveResults(INITIAL_ARCHIVE_DATA);
+      setAiArchiveSummary(null);
+      return;
+    }
+    const q = query.toLowerCase();
+    const filtered = INITIAL_ARCHIVE_DATA.filter(item =>
+      item.destination.toLowerCase().includes(q) ||
+      item.client.toLowerCase().includes(q) ||
+      item.hotel.toLowerCase().includes(q) ||
+      item.notes.toLowerCase().includes(q) ||
+      item.queryTags.some(t => t.toLowerCase().includes(q))
+    );
+    setArchiveResults(filtered);
+    if (filtered.length > 0) {
+      const top = filtered[0];
+      setAiArchiveSummary(
+        `Archive Intelligence: Found ${filtered.length} matching past contract record(s). For ${top.destination}, past rate was ${top.hotel} at "${top.ratePerNight}" via ${top.dmcSupplier}. Reference notes: "${top.notes}"`
+      );
+    } else {
+      setAiArchiveSummary(`No exact matches in historical archive for "${query}". Try searching "Dubai", "Kashmir", or "Switzerland".`);
+    }
+  };
+
+  // M1: Save New HNI Client Profile
+  const handleSaveClientProfile = () => {
+    if (!newClientProfile.name || !newClientProfile.phone) {
+      alert('Please enter client name and phone number.');
+      return;
+    }
+    const created: ClientProfile = {
+      id: `cli-${Date.now()}`,
+      name: newClientProfile.name || '',
+      phone: newClientProfile.phone || '',
+      email: newClientProfile.email || 'vip@thetravelopedia.com',
+      city: newClientProfile.city || 'Vesu, Surat',
+      lifetimeSpend: newClientProfile.lifetimeSpend || '₹5,00,000',
+      tripsCompleted: Number(newClientProfile.tripsCompleted) || 1,
+      dietaryPreference: newClientProfile.dietaryPreference || 'Strict Jain',
+      preferredAirlines: newClientProfile.preferredAirlines || 'Emirates',
+      favoriteHotels: newClientProfile.favoriteHotels || 'Oberoi, Taj, Four Seasons',
+      familyMembers: newClientProfile.familyMembers || [
+        { name: newClientProfile.name || '', relation: 'Self', passportExpiry: '2030-01-01' }
+      ],
+      notes: newClientProfile.notes || 'Surat HNI repeat client profile.'
+    };
+    const updated = [created, ...clientProfiles];
+    setClientProfiles(updated);
+    try { localStorage.setItem('travelopedia_client_profiles', JSON.stringify(updated)); } catch(e) {}
+    setShowClientModal(false);
+    showToast(`Client Travel Brain updated for ${created.name}`);
+  };
+
+  // M13: Create Peripheral Ops Item
+  const handleCreateOpsItem = () => {
+    if (!newOpsItem.clientName || !newOpsItem.destination) {
+      alert('Please fill client name and destination.');
+      return;
+    }
+    const created: PeripheralItem = {
+      id: `ops-${Date.now()}`,
+      type: newOpsItem.type || 'visa',
+      clientName: newOpsItem.clientName || '',
+      destination: newOpsItem.destination || '',
+      referenceNo: newOpsItem.referenceNo || `OPS-${Math.floor(1000 + Math.random() * 9000)}`,
+      status: (newOpsItem.status as any) || 'Draft',
+      deadline: newOpsItem.deadline || new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+      assignedStaff: newOpsItem.assignedStaff || 'Ronak Shah',
+      notes: newOpsItem.notes || ''
+    };
+    const updated = [created, ...peripheralItems];
+    setPeripheralItems(updated);
+    try { localStorage.setItem('travelopedia_peripheral_items', JSON.stringify(updated)); } catch(e) {}
+    setShowOpsModal(false);
+    showToast(`Ops item logged: ${created.referenceNo}`);
+  };
+
+  // M13: Update Ops Item Status
+  const handleUpdateOpsStatus = (id: string, status: 'Draft' | 'Processing' | 'Issued' | 'Rejected') => {
+    const updated = peripheralItems.map(item => item.id === id ? { ...item, status } : item);
+    setPeripheralItems(updated);
+    try { localStorage.setItem('travelopedia_peripheral_items', JSON.stringify(updated)); } catch(e) {}
+    showToast(`Ops item status updated to ${status}`);
+  };
+
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
@@ -836,7 +1372,7 @@ Would you like us to adjust any hotel choices or meal preferences?
       </div>
 
       {/* Sphere OS High-Level Module Navigation Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200 text-xs font-bold">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200 text-xs font-bold scrollbar-thin">
         <button
           onClick={() => setActiveTab('pipeline')}
           className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
@@ -846,9 +1382,24 @@ Would you like us to adjust any hotel choices or meal preferences?
           }`}
         >
           <Kanban className="w-4 h-4 text-brand-400" />
-          <span>Sales Pipeline Board</span>
+          <span>Sales Pipeline</span>
           <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-brand-500/30 text-brand-300">
             {metrics.totalLeads}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('my_day')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'my_day'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <ListTodo className="w-4 h-4 text-amber-400" />
+          <span>Staff "My Day" Desk</span>
+          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/30 text-amber-700">
+            3-Task Max
           </span>
         </button>
 
@@ -861,7 +1412,7 @@ Would you like us to adjust any hotel choices or meal preferences?
           }`}
         >
           <Zap className="w-4 h-4 text-amber-400" />
-          <span>AI Follow-Up Chaser</span>
+          <span>AI Chaser</span>
           <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-500/30 text-amber-700">
             {metrics.followUpsNeededCount}
           </span>
@@ -876,7 +1427,7 @@ Would you like us to adjust any hotel choices or meal preferences?
           }`}
         >
           <ShieldCheck className="w-4 h-4 text-purple-400" />
-          <span>Director Decision Queue</span>
+          <span>Director Decisions</span>
           {metrics.pendingDecisionsCount > 0 && (
             <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-purple-500 text-white animate-pulse">
               {metrics.pendingDecisionsCount}
@@ -897,6 +1448,60 @@ Would you like us to adjust any hotel choices or meal preferences?
         </button>
 
         <button
+          onClick={() => setActiveTab('client_brain')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'client_brain'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <UserCheck className="w-4 h-4 text-blue-400" />
+          <span>Client Travel Brain</span>
+          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-blue-500/20 text-blue-700">
+            HNI Surat
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('absence')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'absence'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <UserX className="w-4 h-4 text-rose-400" />
+          <span>Absence &amp; Backup</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('archive')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'archive'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <History className="w-4 h-4 text-cyan-400" />
+          <span>Ask Archive</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('peripheral')}
+          className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
+            activeTab === 'peripheral'
+              ? 'bg-navy-950 text-white shadow-md'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <Layers className="w-4 h-4 text-indigo-400" />
+          <span>Peripheral Ops Desk</span>
+          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-indigo-500/20 text-indigo-700">
+            {peripheralItems.length}
+          </span>
+        </button>
+
+        <button
           onClick={() => setActiveTab('quick_drafter')}
           className={`px-4 py-2.5 rounded-2xl flex items-center gap-2 transition-all whitespace-nowrap ${
             activeTab === 'quick_drafter'
@@ -905,7 +1510,7 @@ Would you like us to adjust any hotel choices or meal preferences?
           }`}
         >
           <Wand2 className="w-4 h-4 text-pink-400" />
-          <span>WhatsApp Note AI Parser</span>
+          <span>Note AI Parser</span>
         </button>
 
         <button
@@ -917,7 +1522,7 @@ Would you like us to adjust any hotel choices or meal preferences?
           }`}
         >
           <Flame className="w-4 h-4 text-rose-500" />
-          <span>Peak Vacation Seasons</span>
+          <span>Peak Seasons</span>
         </button>
       </div>
 
@@ -1573,6 +2178,825 @@ Would you like us to adjust any hotel choices or meal preferences?
                 </button>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 7: STAFF MY DAY 3-TASK DESK (SPHERE OS M6) */}
+      {activeTab === 'my_day' && (
+        <div className="space-y-4">
+          <div className="bg-amber-50/70 border border-amber-200 p-5 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-900 uppercase tracking-wider">
+                  Sphere OS Module M6: Daily Staff Focus
+                </span>
+                <span className="text-xs font-bold text-amber-800">Cognitive Overload Protection</span>
+              </div>
+              <h2 className="text-lg font-black text-slate-900">
+                Staff "My Day" 3-Task Priority Desk
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Staff members work on at most 3 prioritized tasks at any given moment. Clear bottlenecks with instant AI SOP advice.
+              </p>
+            </div>
+
+            {/* Staff Selector */}
+            <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-amber-200 shadow-sm">
+              <span className="text-[11px] font-bold text-slate-500 pl-2">Staff Desk:</span>
+              <select
+                value={selectedStaffMyDay}
+                onChange={(e) => setSelectedStaffMyDay(e.target.value)}
+                className="text-xs font-bold bg-amber-50 text-slate-900 px-3 py-1.5 rounded-xl border border-amber-300 focus:outline-none"
+              >
+                {staffList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.role})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* 3 Tasks for the Selected Staff */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {myDayTasks
+              .filter((t) => t.staffId === selectedStaffMyDay)
+              .sort((a, b) => a.priority - b.priority)
+              .map((task) => (
+                <div
+                  key={task.id}
+                  className={`bg-white rounded-3xl border p-5 shadow-sm space-y-4 flex flex-col justify-between transition-all ${
+                    task.status === 'completed'
+                      ? 'border-emerald-200 bg-emerald-50/20'
+                      : task.priority === 1
+                      ? 'border-rose-300 ring-2 ring-rose-100'
+                      : task.priority === 2
+                      ? 'border-amber-300'
+                      : 'border-slate-200'
+                  }`}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                          task.priority === 1
+                            ? 'bg-rose-100 text-rose-800'
+                            : task.priority === 2
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        Priority #{task.priority} Focus
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        Due {task.dueTime}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-xs font-bold text-brand-600 block">{task.destination}</span>
+                      <h3 className="font-black text-slate-900 text-sm mt-0.5">{task.title}</h3>
+                      <p className="text-xs text-slate-500 mt-1">Client: <span className="font-bold text-slate-700">{task.clientName}</span></p>
+                    </div>
+
+                    {/* AI SOP Guidance Box */}
+                    <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 text-xs">
+                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-amber-500" />
+                        Sphere OS Standard Procedure:
+                      </div>
+                      <p className="text-slate-700 leading-relaxed text-[11px]">{task.sopHint}</p>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <div className="flex items-center gap-2">
+                      {task.status !== 'completed' ? (
+                        <>
+                          <button
+                            onClick={() => handleTaskStatusChange(task.id, 'in_progress')}
+                            className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${
+                              task.status === 'in_progress'
+                                ? 'bg-amber-500 text-white shadow-md'
+                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                            }`}
+                          >
+                            {task.status === 'in_progress' ? '● In Progress' : 'Start Task'}
+                          </button>
+                          <button
+                            onClick={() => handleTaskStatusChange(task.id, 'completed')}
+                            className="flex-1 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition-all shadow-md"
+                          >
+                            ✓ Mark Done
+                          </button>
+                        </>
+                      ) : (
+                        <div className="w-full flex items-center justify-between">
+                          <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                            <CheckCircle className="w-4 h-4 text-emerald-500" /> Completed
+                          </span>
+                          <button
+                            onClick={() => handleTaskStatusChange(task.id, 'pending')}
+                            className="text-[11px] font-bold text-slate-400 hover:text-slate-600 underline"
+                          >
+                            Re-open
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => setSopModalTask(task)}
+                      className="w-full py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[11px] font-bold rounded-xl border border-slate-200 flex items-center justify-center gap-1 transition-all"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Need Help? View AI SOP Guidance</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 8: CLIENT TRAVEL BRAIN (SPHERE OS M1) */}
+      {activeTab === 'client_brain' && (
+        <div className="space-y-4">
+          <div className="bg-blue-50/70 border border-blue-200 p-5 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-200 text-blue-900 uppercase tracking-wider">
+                  Sphere OS Module M1: Client Travel Brain
+                </span>
+                <span className="text-xs font-bold text-blue-800">Persistent HNI Client Memory</span>
+              </div>
+              <h2 className="text-lg font-black text-slate-900">
+                Surat Repeat &amp; Luxury Client Intelligence
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Every family preference permanently remembered: lifetime spend, passport expiration alerts, favorite airlines, and strict Jain/Swaminarayan meal rules.
+              </p>
+            </div>
+
+            <button
+              onClick={() => setShowClientModal(true)}
+              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-xs font-bold shadow-md flex items-center gap-2 shrink-0 transition-all"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ Add HNI Client Profile</span>
+            </button>
+          </div>
+
+          {/* Client Search */}
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={clientSearchQuery}
+              onChange={(e) => setClientSearchQuery(e.target.value)}
+              placeholder="Search by client name, phone number, city, or dietary preference..."
+              className="w-full pl-10 pr-4 py-3 bg-white rounded-2xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
+          </div>
+
+          {/* Client Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {clientProfiles
+              .filter(
+                (c) =>
+                  !clientSearchQuery ||
+                  c.name.toLowerCase().includes(clientSearchQuery.toLowerCase()) ||
+                  c.phone.includes(clientSearchQuery) ||
+                  c.city.toLowerCase().includes(clientSearchQuery.toLowerCase()) ||
+                  c.dietaryPreference.toLowerCase().includes(clientSearchQuery.toLowerCase())
+              )
+              .map((cli) => (
+                <div key={cli.id} className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3.5 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h3 className="font-black text-slate-900 text-sm">{cli.name}</h3>
+                        <span className="text-[11px] font-bold text-slate-500">{cli.city}</span>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-xl text-xs font-black bg-blue-100 text-blue-800">
+                        {cli.lifetimeSpend}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                        {cli.tripsCompleted} Luxury Trips Done
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-bold">
+                        🍽️ {cli.dietaryPreference}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 text-xs pt-2 border-t border-slate-100">
+                      <div className="text-[11px] text-slate-500">
+                        <span className="font-bold text-slate-700">Preferred Airlines:</span> {cli.preferredAirlines}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        <span className="font-bold text-slate-700">Favorite Chains:</span> {cli.favoriteHotels}
+                      </div>
+                    </div>
+
+                    {/* Family Members Passports */}
+                    {cli.familyMembers && cli.familyMembers.length > 0 && (
+                      <div className="bg-slate-50 p-2.5 rounded-2xl border border-slate-100 space-y-1 text-[11px]">
+                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          Family Passports ({cli.familyMembers.length}):
+                        </div>
+                        {cli.familyMembers.map((fam, i) => (
+                          <div key={i} className="flex items-center justify-between text-slate-700">
+                            <span>{fam.name} ({fam.relation})</span>
+                            <span className="font-mono text-[10px] text-slate-500">Exp: {fam.passportExpiry}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="bg-amber-50/60 p-2.5 rounded-2xl border border-amber-200/60 text-[11px] text-amber-900 leading-snug">
+                      <span className="font-bold">Travel Concierge Note:</span> {cli.notes}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
+                    <a
+                      href={`https://wa.me/${formatWhatsAppNumber(cli.phone)}?text=${encodeURIComponent(`Namaste ${cli.name}! Greetings from The TraveloPedia VIP Desk.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>WhatsApp VIP</span>
+                    </a>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 9: ABSENCE MODE & BACKUP AUTOMATION (SPHERE OS M12) */}
+      {activeTab === 'absence' && (
+        <div className="space-y-4">
+          <div className="bg-rose-50/70 border border-rose-200 p-5 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-200 text-rose-900 uppercase tracking-wider">
+                  Sphere OS Module M12: Absence Mode
+                </span>
+                <span className="text-xs font-bold text-rose-800">1-Tap Backup Partner Pairing</span>
+              </div>
+              <h2 className="text-lg font-black text-slate-900">
+                Staff Absence &amp; Seamless Lead Diversion
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Never miss client follow-ups when staff are traveling or on leave. 1-tap diverts active conversations to their paired backup partner with a complete handover dossier.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {absenceRoster.map((record) => (
+              <div
+                key={record.staffId}
+                className={`bg-white rounded-3xl border p-5 shadow-sm space-y-4 flex flex-col justify-between transition-all ${
+                  record.isAbsent ? 'border-rose-300 ring-2 ring-rose-100 bg-rose-50/20' : 'border-slate-200'
+                }`}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                        record.isAbsent ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {record.isAbsent ? '● On Leave (Diverted)' : '✓ Active On Desk'}
+                    </span>
+                    <span className="text-xs font-bold text-slate-500">
+                      {record.activeLeadsCount} Leads
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-black text-slate-900 text-sm">{record.staffName}</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Paired Backup: <span className="font-bold text-slate-700">{record.backupStaffName}</span>
+                    </p>
+                  </div>
+
+                  <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 text-xs space-y-1">
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status Details:</div>
+                    <p className="text-slate-700 text-[11px]">{record.reason || 'On duty at VIP Road Desk'}</p>
+                    {record.lastToggled && (
+                      <div className="text-[10px] text-slate-400">Updated: {record.lastToggled}</div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 space-y-2">
+                  <button
+                    onClick={() => handleToggleAbsence(record.staffId)}
+                    className={`w-full py-2 rounded-xl text-xs font-bold transition-all ${
+                      record.isAbsent
+                        ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-md'
+                        : 'bg-rose-500 hover:bg-rose-600 text-white shadow-md'
+                    }`}
+                  >
+                    {record.isAbsent ? '✓ Resume Desk Duties' : '✈️ Activate Absence Mode'}
+                  </button>
+
+                  {record.isAbsent && (
+                    <a
+                      href={`https://wa.me/?text=${generateAbsenceHandoverWhatsApp(record)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-center"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>WhatsApp Handover</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 10: ASK THE ARCHIVE (SPHERE OS M11) */}
+      {activeTab === 'archive' && (
+        <div className="space-y-4">
+          <div className="bg-cyan-50/70 border border-cyan-200 p-5 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-cyan-200 text-cyan-900 uppercase tracking-wider">
+                  Sphere OS Module M11: Ask the Archive
+                </span>
+                <span className="text-xs font-bold text-cyan-800">Historical Rate &amp; Supplier Recall</span>
+              </div>
+              <h2 className="text-lg font-black text-slate-900">
+                Natural Language Supplier Rate &amp; Contract Archive
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Query past custom itineraries, negotiated DMC contract rates, hotel room types, and vouchers from 2024–2026.
+              </p>
+            </div>
+          </div>
+
+          {/* Natural Language Query Bar */}
+          <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-cyan-500" />
+              <input
+                type="text"
+                value={archiveQuery}
+                onChange={(e) => handleArchiveSearch(e.target.value)}
+                placeholder="Ask archive: e.g. 'Dubai Atlantis 2025 rate' or 'Kashmir houseboat Jain meal supplier'..."
+                className="w-full pl-10 pr-4 py-3 bg-slate-50 rounded-2xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
+              />
+            </div>
+
+            {/* Quick Query Suggestion Chips */}
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-[11px] font-bold text-slate-400">Quick Searches:</span>
+              {[
+                'Dubai Atlantis 2025 rate',
+                'Kashmir houseboat Jain meal',
+                'Switzerland Paris honeymoon',
+                'Bali Ubud Ritz Carlton villa'
+              ].map((chip) => (
+                <button
+                  key={chip}
+                  onClick={() => handleArchiveSearch(chip)}
+                  className="px-2.5 py-1 bg-slate-100 hover:bg-cyan-100 hover:text-cyan-800 text-slate-600 font-semibold rounded-lg text-[11px] transition-all"
+                >
+                  "{chip}"
+                </button>
+              ))}
+            </div>
+
+            {/* AI Summary Answer */}
+            {aiArchiveSummary && (
+              <div className="bg-cyan-50 border border-cyan-200 p-4 rounded-2xl text-xs text-cyan-950 flex items-start gap-3">
+                <Sparkles className="w-5 h-5 text-cyan-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-black text-cyan-900 uppercase tracking-wide text-[10px]">
+                    Instant Archive Intelligence Answer
+                  </div>
+                  <p className="leading-relaxed font-medium">{aiArchiveSummary}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Results Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {archiveResults.map((item) => (
+              <div key={item.id} className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-cyan-600 block">
+                      {item.destination} • {item.year} Season
+                    </span>
+                    <h3 className="font-black text-slate-900 text-sm mt-0.5">{item.hotel}</h3>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-xl text-xs font-black bg-cyan-100 text-cyan-800">
+                    {item.ratePerNight}
+                  </span>
+                </div>
+
+                <div className="text-xs space-y-1 pt-2 border-t border-slate-100">
+                  <div>
+                    <span className="font-bold text-slate-700">DMC Partner:</span> {item.dmcSupplier}
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-700">Client Reference:</span> {item.client}
+                  </div>
+                  <p className="text-[11px] text-slate-500 pt-1 leading-snug">
+                    <span className="font-bold text-slate-600">Archived Notes:</span> {item.notes}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-1 pt-2">
+                  {item.queryTags.map((tag, idx) => (
+                    <span key={idx} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 11: PERIPHERAL OPS DESK (SPHERE OS M13) */}
+      {activeTab === 'peripheral' && (
+        <div className="space-y-4">
+          <div className="bg-indigo-50/70 border border-indigo-200 p-5 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-200 text-indigo-900 uppercase tracking-wider">
+                  Sphere OS Module M13: Peripheral Ops
+                </span>
+                <span className="text-xs font-bold text-indigo-800">Operational Fulfillment Pipeline</span>
+              </div>
+              <h2 className="text-lg font-black text-slate-900">
+                Visa, Flight PNR, Insurance &amp; Voucher Desk
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Track deliverables outside sales pipeline: VFS Biometrics, Flight PNR Ticketing, Emergency Travel Insurance, and Hotel Vouchers.
+              </p>
+            </div>
+
+            <button
+              onClick={() => setShowOpsModal(true)}
+              className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold shadow-md flex items-center gap-2 shrink-0 transition-all"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ Log Ops Deliverable</span>
+            </button>
+          </div>
+
+          {/* Filter Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold">
+            {['all', 'visa', 'pnr', 'insurance', 'voucher'].map((type) => (
+              <button
+                key={type}
+                onClick={() => setOpsFilterType(type)}
+                className={`px-3 py-1.5 rounded-xl uppercase tracking-wider text-[11px] transition-all ${
+                  opsFilterType === type
+                    ? 'bg-indigo-950 text-white shadow-sm'
+                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                }`}
+              >
+                {type === 'all' ? 'All Deliverables' : type}
+              </button>
+            ))}
+          </div>
+
+          {/* Ops Table */}
+          <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th className="p-4">Reference &amp; Type</th>
+                    <th className="p-4">Client Name</th>
+                    <th className="p-4">Destination</th>
+                    <th className="p-4">Assigned Staff</th>
+                    <th className="p-4">Deadline</th>
+                    <th className="p-4">Status</th>
+                    <th className="p-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {peripheralItems
+                    .filter((item) => opsFilterType === 'all' || item.type === opsFilterType)
+                    .map((item) => (
+                      <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="p-4">
+                          <span className="font-black text-slate-900 block">{item.referenceNo}</span>
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-indigo-100 text-indigo-800">
+                            {item.type}
+                          </span>
+                        </td>
+                        <td className="p-4 font-bold text-slate-900">{item.clientName}</td>
+                        <td className="p-4 text-slate-600">{item.destination}</td>
+                        <td className="p-4 text-slate-600">{item.assignedStaff}</td>
+                        <td className="p-4 font-mono text-[11px] text-slate-700">{item.deadline}</td>
+                        <td className="p-4">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              item.status === 'Issued'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : item.status === 'Processing'
+                                ? 'bg-amber-100 text-amber-800'
+                                : item.status === 'Draft'
+                                ? 'bg-slate-100 text-slate-700'
+                                : 'bg-rose-100 text-rose-800'
+                            }`}
+                          >
+                            {item.status}
+                          </span>
+                        </td>
+                        <td className="p-4 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => handleUpdateOpsStatus(item.id, 'Processing')}
+                              className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg text-[10px] font-bold"
+                            >
+                              In Process
+                            </button>
+                            <button
+                              onClick={() => handleUpdateOpsStatus(item.id, 'Issued')}
+                              className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[10px] font-bold"
+                            >
+                              Mark Issued
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SOP GUIDANCE POPUP MODAL (SPHERE OS M6) */}
+      {sopModalTask && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-amber-50/50">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-amber-600" />
+                <h3 className="font-black text-slate-900 text-sm">Sphere OS Standard Operating Procedure</h3>
+              </div>
+              <button onClick={() => setSopModalTask(null)} className="p-1 rounded-full hover:bg-slate-200 text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4 text-xs">
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400">Action Focus</span>
+                <h4 className="font-black text-slate-900 text-base">{sopModalTask.title}</h4>
+                <p className="text-slate-500 mt-0.5">Client: {sopModalTask.clientName} ({sopModalTask.destination})</p>
+              </div>
+
+              <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl text-amber-950 space-y-2">
+                <div className="font-black uppercase text-[10px] tracking-wider text-amber-800">
+                  Recommended Execution Steps:
+                </div>
+                <p className="leading-relaxed">{sopModalTask.sopHint}</p>
+                <div className="pt-2 text-[11px] text-amber-800 border-t border-amber-200/60 font-semibold">
+                  Rule: Do not hold supplier inventory past due time ({sopModalTask.dueTime}) without advance clearance.
+                </div>
+              </div>
+            </div>
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+              <button
+                onClick={() => setSopModalTask(null)}
+                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold"
+              >
+                Understood, Resume Task
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ADD HNI CLIENT PROFILE MODAL (SPHERE OS M1) */}
+      {showClientModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-blue-50/50">
+              <div className="flex items-center gap-2">
+                <UserCheck className="w-5 h-5 text-blue-600" />
+                <h3 className="font-black text-slate-900 text-sm">Add HNI Client Memory Profile</h3>
+              </div>
+              <button onClick={() => setShowClientModal(false)} className="p-1 rounded-full hover:bg-slate-200 text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-3.5 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Client Full Name *</label>
+                  <input
+                    type="text"
+                    value={newClientProfile.name || ''}
+                    onChange={(e) => setNewClientProfile({ ...newClientProfile, name: e.target.value })}
+                    placeholder="e.g. Ketan Vashi"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Phone Number (+91) *</label>
+                  <input
+                    type="text"
+                    value={newClientProfile.phone || ''}
+                    onChange={(e) => setNewClientProfile({ ...newClientProfile, phone: e.target.value })}
+                    placeholder="+91 98251 00000"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">City / Surat Locality</label>
+                  <input
+                    type="text"
+                    value={newClientProfile.city || ''}
+                    onChange={(e) => setNewClientProfile({ ...newClientProfile, city: e.target.value })}
+                    placeholder="Vesu, Surat"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Dietary Rule</label>
+                  <select
+                    value={newClientProfile.dietaryPreference || 'Strict Jain'}
+                    onChange={(e) => setNewClientProfile({ ...newClientProfile, dietaryPreference: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                  >
+                    <option value="Strict Jain">Strict Jain (No Root Veg)</option>
+                    <option value="Swaminarayan">Swaminarayan (No Onion/Garlic)</option>
+                    <option value="Pure Vegetarian">Pure Vegetarian</option>
+                    <option value="Non-Vegetarian">Non-Vegetarian</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Preferred Airline &amp; Cabin</label>
+                <input
+                  type="text"
+                  value={newClientProfile.preferredAirlines || ''}
+                  onChange={(e) => setNewClientProfile({ ...newClientProfile, preferredAirlines: e.target.value })}
+                  placeholder="Emirates Business Class, Singapore Airlines"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">VIP Concierge Notes &amp; Family Habit</label>
+                <textarea
+                  rows={2}
+                  value={newClientProfile.notes || ''}
+                  onChange={(e) => setNewClientProfile({ ...newClientProfile, notes: e.target.value })}
+                  placeholder="Diamond Bourse member, prefers private airport chauffeur and sea view rooms..."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+              <button
+                onClick={() => setShowClientModal(false)}
+                className="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveClientProfile}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md"
+              >
+                Save Client Memory
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LOG OPS DELIVERABLE MODAL (SPHERE OS M13) */}
+      {showOpsModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-indigo-50/50">
+              <div className="flex items-center gap-2">
+                <Layers className="w-5 h-5 text-indigo-600" />
+                <h3 className="font-black text-slate-900 text-sm">Log Peripheral Ops Deliverable</h3>
+              </div>
+              <button onClick={() => setShowOpsModal(false)} className="p-1 rounded-full hover:bg-slate-200 text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-3.5 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Deliverable Type *</label>
+                  <select
+                    value={newOpsItem.type || 'visa'}
+                    onChange={(e) => setNewOpsItem({ ...newOpsItem, type: e.target.value as any })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                  >
+                    <option value="visa">Visa Processing</option>
+                    <option value="pnr">Flight PNR Ticketing</option>
+                    <option value="insurance">Travel Insurance</option>
+                    <option value="voucher">Hotel / Activity Voucher</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Client Full Name *</label>
+                  <input
+                    type="text"
+                    value={newOpsItem.clientName || ''}
+                    onChange={(e) => setNewOpsItem({ ...newOpsItem, clientName: e.target.value })}
+                    placeholder="e.g. Dhaval Kothari"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Destination</label>
+                  <input
+                    type="text"
+                    value={newOpsItem.destination || ''}
+                    onChange={(e) => setNewOpsItem({ ...newOpsItem, destination: e.target.value })}
+                    placeholder="Dubai / Europe"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Deadline Date</label>
+                  <input
+                    type="date"
+                    value={newOpsItem.deadline || ''}
+                    onChange={(e) => setNewOpsItem({ ...newOpsItem, deadline: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Assigned Ops Specialist</label>
+                <select
+                  value={newOpsItem.assignedStaff || 'Ronak Shah'}
+                  onChange={(e) => setNewOpsItem({ ...newOpsItem, assignedStaff: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                >
+                  {staffList.map((s) => (
+                    <option key={s.id} value={s.name}>
+                      {s.name} ({s.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Ops Notes &amp; Special Instructions</label>
+                <textarea
+                  rows={2}
+                  value={newOpsItem.notes || ''}
+                  onChange={(e) => setNewOpsItem({ ...newOpsItem, notes: e.target.value })}
+                  placeholder="e.g. Biometrics appointment at VFS Mumbai, or Business class seating..."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+              <button
+                onClick={() => setShowOpsModal(false)}
+                className="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleCreateOpsItem}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md"
+              >
+                Create Ops Deliverable
+              </button>
+            </div>
           </div>
         </div>
       )}

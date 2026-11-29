@@ -91,15 +91,23 @@ export default function AdminLayout({
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col lg:flex-row">
+      {/* Critical Admin CSS Fallback */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        aside { width: 16rem !important; background-color: #030712 !important; color: #fff !important; }
+        img[alt="The TraveloPedia"] { max-height: 36px !important; height: 32px !important; width: auto !important; object-fit: contain !important; }
+        .logo-wrap { display: flex; align-items: center; justify-content: center; padding: 8px 12px; background: #fff; border-radius: 12px; }
+      ` }} />
+
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-64 bg-navy-950 text-white border-r border-navy-900 shrink-0 select-none">
         {/* Brand Header */}
         <div className="p-5 border-b border-navy-900/60">
           <Link href="/admin/dashboard" className="block text-center group">
-            <div className="flex items-center justify-center py-2 px-3 bg-white rounded-xl shadow-md">
+            <div className="flex items-center justify-center py-2 px-3 bg-white rounded-xl shadow-md logo-wrap">
               <img
                 src="/logo.png"
                 alt="The TraveloPedia"
+                style={{ height: '32px', maxHeight: '32px', width: 'auto' }}
                 className="h-8 w-auto object-contain group-hover:scale-105 transition-transform"
               />
             </div>
@@ -190,7 +198,12 @@ export default function AdminLayout({
       {/* Mobile Top Navbar */}
       <div className="lg:hidden bg-navy-950 text-white p-3.5 flex items-center justify-between border-b border-navy-900">
         <Link href="/admin/dashboard" className="py-1 px-2.5 bg-white rounded-lg shadow-sm">
-          <img src="/logo.png" alt="The TraveloPedia" className="h-6 w-auto object-contain" />
+          <img
+            src="/logo.png"
+            alt="The TraveloPedia"
+            style={{ height: '24px', maxHeight: '24px', width: 'auto' }}
+            className="h-6 w-auto object-contain"
+          />
         </Link>
 
         <div className="flex items-center gap-2">

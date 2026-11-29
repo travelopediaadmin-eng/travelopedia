@@ -21,9 +21,16 @@ import { formatPrice, getAdminCustomerWhatsAppUrl } from '@/lib/utils';
 import { INITIAL_ENQUIRIES } from '@/data/seed-data';
 
 export default function AdminDashboardPage() {
-  const [stats, setStats] = useState<any>(null);
-  const [recentEnquiries, setRecentEnquiries] = useState<Enquiry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<any>({
+    totalPackages: 12,
+    totalDestinations: 24,
+    totalEnquiries: INITIAL_ENQUIRIES.length,
+    pendingEnquiries: INITIAL_ENQUIRIES.filter(e => e.status === 'New').length,
+    newToday: INITIAL_ENQUIRIES.filter(e => e.status === 'New').length,
+    activePackages: 12
+  });
+  const [recentEnquiries, setRecentEnquiries] = useState<Enquiry[]>(INITIAL_ENQUIRIES);
+  const [loading, setLoading] = useState(false);
 
   const fetchDashboardData = async () => {
     // 1. Initial instant load from localStorage
