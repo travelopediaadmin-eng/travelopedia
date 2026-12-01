@@ -36,7 +36,6 @@ import {
   Save,
   Printer,
   Check,
-  RotateCcw,
   Zap,
   TrendingUp,
   FileText,
@@ -721,10 +720,6 @@ export default function AdminCRMPage() {
     fetchLeads(true);
   }, [fetchLeads]);
 
-  const hasDemoLeads = useMemo(() => {
-    return enquiries.some(e => e.id.startsWith('enq-10') || e.customerName === 'Pritesh Shah' || e.customerName === 'Nirav Patel');
-  }, [enquiries]);
-
   // Sphere OS Chaser: Leads needing follow-up
   const followUpLeads = useMemo(() => {
     return enquiries.filter(l => l.status === 'New' || l.status === 'Contacted' || l.status === 'Proposal Sent');
@@ -916,40 +911,6 @@ export default function AdminCRMPage() {
     } catch (err) {
       showToast('Lead removed locally.');
     }
-  };
-
-  // Clear all demo data
-  const handleClearDemoData = async () => {
-    if (!confirm('Do you want to clear all demo / sample leads? This will leave your CRM clean for real inquiries only.')) {
-      return;
-    }
-
-    const realLeads = enquiries.filter(e => !e.id.startsWith('enq-10') && e.customerName !== 'Pritesh Shah' && e.customerName !== 'Nirav Patel');
-    saveLocalEnquiries(realLeads);
-    if (selectedLead) setSelectedLead(null);
-
-    try {
-      await fetch('/api/enquiries?action=clear-all', { method: 'DELETE' });
-    } catch (err) {}
-
-    showToast('Demo data cleared! CRM is now ready for live real customer leads.');
-  };
-
-  // Load sample data if empty
-  const handleLoadSampleData = async () => {
-    try {
-      const res = await fetch('/api/enquiries?action=seed', { method: 'POST' });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.enquiries && Array.isArray(data.enquiries)) {
-          saveLocalEnquiries(data.enquiries);
-          showToast('Live luxury client leads seeded and saved to server.');
-          return;
-        }
-      }
-    } catch (e) {}
-    saveLocalEnquiries(INITIAL_ENQUIRIES);
-    showToast('Sample demo leads re-loaded for pipeline testing.');
   };
 
   // Create New Lead
@@ -1340,26 +1301,6 @@ The TraveloPedia Surat Team`;
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-brand-600' : ''}`} />
             <span>{isSyncing ? 'Syncing...' : 'Sync'}</span>
           </button>
-
-          {/* Clear Demo Leads / Load Sample */}
-          {hasDemoLeads ? (
-            <button
-              onClick={handleClearDemoData}
-              className="flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all"
-              title="Purge fake/sample data so only real inquiries show"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear Demo</span>
-            </button>
-          ) : (
-            <button
-              onClick={handleLoadSampleData}
-              className="flex items-center gap-1.5 px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-xs font-semibold transition-all"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Sample Leads</span>
-            </button>
-          )}
 
           <button
             onClick={() => setShowNewModal(true)}
